@@ -17,7 +17,7 @@ private final BigDecimal fee_rate;
 private static final Set<CurrencyCode> CURRENCIES = Set.of(CurrencyCode.EUR,CurrencyCode.TRY);
 private EasyWalletApi api;
 
-public EasyWalletAdapter(BigDecimal fee_rate, EasyWalletApi api) {
+public EasyWalletAdapter(EasyWalletApi api, BigDecimal fee_rate) {
     this.fee_rate = fee_rate;
     this.api = api;
 }
