@@ -1,0 +1,38 @@
+@startuml seq-factory
+title Factory Pattern - Creating providers and keeping their simulation controls
+skinparam sequenceMessageAlign center
+
+participant "SystemAssembler\n<<Client>>" as SA
+participant "ProviderFactory\n<<Factory>>" as F
+participant "simulationControls\n(EnumMap)" as MAP
+participant "EasyWalletApi\n<<Adaptee>>" as API
+participant "EasyWalletAdapter\n<<ConcreteProduct>>" as AD
+participant "DemoScenarios" as DEMO
+
+== 1) Creation: the client only knows ProviderType ==
+SA -> F ** : new ProviderFactory()
+SA -> F : create(ProviderType.EASYWALLET)
+F -> API ** : new EasyWalletApi()
+F -> MAP : put(EASYWALLET, api)
+F -> AD ** : new EasyWalletAdapter(api, 0.015)
+F --> SA : PaymentProvider (bare adapter)
+note right of SA
+  The client never writes "new EasyWalletAdapter".
+  Fee rates live only in the factory.
+  Decorators are added here, by SystemAssembler:
+  Logging -> Fraud -> Retry -> adapter
+end note
+
+== 2) Simulation: the same API object is reached through the factory ==
+DEMO -> F : getControl(ProviderType.EASYWALLET)
+F -> MAP : get(EASYWALLET)
+MAP --> F : api (as SimulationControl)
+F --> DEMO : SimulationControl
+DEMO -> API : setOnline(false)
+note right of API
+  The adapter holds the same object,
+  so its next pay() call returns FAILED.
+  The demo can only see setOnline / forceNextFailures,
+  not the payment method (ISP).
+end note
+@enduml
