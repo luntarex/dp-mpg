@@ -13,14 +13,21 @@ import java.util.Set;
 import java.util.UUID;
 
 
+/**
+ * ADAPTER pattern - role: <b>Adapter</b> (object adapter, adaptee: {@link QuickPayApi}).
+ * <p>
+ * Converts {@code BigDecimal} to {@code double}, rejects non-TRY payments without calling
+ * the API, maps {@code true/false} to SUCCESS/DECLINED and
+ * {@link QuickPayUnavailableException} to FAILED. Generates its own transaction ID.
+ */
 public class QuickPayAdapter implements PaymentProvider{
-private final BigDecimal fee_rate;
+private final BigDecimal feeRate;
 private static final Set<CurrencyCode> CURRENCIES = Set.of(CurrencyCode.TRY);
 private final QuickPayApi api;
 
-public QuickPayAdapter(QuickPayApi api,BigDecimal fee_rate){
+public QuickPayAdapter(QuickPayApi api,BigDecimal feeRate){
     this.api=api;
-    this.fee_rate = fee_rate;
+    this.feeRate = feeRate;
 }
 
 
@@ -36,7 +43,7 @@ public PaymentResult pay(PaymentRequest request) {
     if(approved){
         return new PaymentResult(PaymentStatus.SUCCESS,"QP-" + UUID.randomUUID(),getName(),"Approved");
     }
-    return new PaymentResult(PaymentStatus.DECLINED, null,getName(),"Declined by QuickPay (amount may exceed provider limit");
+    return new PaymentResult(PaymentStatus.DECLINED, null,getName(),"Declined by QuickPay (amount may exceed provider limit)");
     }
     catch(QuickPayUnavailableException e){
     return new PaymentResult(PaymentStatus.FAILED, null, getName(),e.getMessage());
@@ -49,7 +56,7 @@ public String getName() {
 }
 @Override
 public BigDecimal getFeeRate() {
-    return fee_rate;
+    return feeRate;
 }
 @Override
 public Set<CurrencyCode> supportedCurrencies() {

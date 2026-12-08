@@ -10,6 +10,14 @@ import java.math.BigDecimal;
 import java.util.EnumMap;
 import java.util.Map;
 
+/**
+ * FACTORY pattern (Simple Factory) - role: <b>Factory</b>.
+ * <p>
+ * The only place where fake APIs and their adapters are created, and where the
+ * fee rates are defined. Returns bare adapters; decorators are added by
+ * {@code SystemAssembler}. Also keeps each API's {@link SimulationControl}
+ * so the demo and tests can simulate failures.
+ */
 public class ProviderFactory {
 private static final BigDecimal QUICKPAY_FEE = new BigDecimal("0.020");
 private static final BigDecimal GLOBALCARD_FEE = new BigDecimal("0.029");

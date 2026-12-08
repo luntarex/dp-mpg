@@ -11,13 +11,19 @@ import com.paygw.provider.external.WalletException;
 import java.math.BigDecimal;
 import java.util.Set;
 
+/**
+ * ADAPTER pattern - role: <b>Adapter</b> (object adapter, adaptee: {@link EasyWalletApi}).
+ * <p>
+ * Uses the card number as the wallet ID and converts the amount to TRY.
+ * Maps {@link WalletException}: retryable to FAILED, otherwise DECLINED.
+ */
 public class EasyWalletAdapter implements PaymentProvider {
-    private final BigDecimal fee_rate;
+    private final BigDecimal feeRate;
     private static final Set<CurrencyCode> CURRENCIES = Set.of(CurrencyCode.EUR, CurrencyCode.TRY);
     private final EasyWalletApi api;
 
-    public EasyWalletAdapter(EasyWalletApi api, BigDecimal fee_rate) {
-        this.fee_rate = fee_rate;
+    public EasyWalletAdapter(EasyWalletApi api, BigDecimal feeRate) {
+        this.feeRate = feeRate;
         this.api = api;
     }
 
@@ -43,7 +49,7 @@ public class EasyWalletAdapter implements PaymentProvider {
 
     @Override
     public BigDecimal getFeeRate() {
-        return fee_rate;
+        return feeRate;
     }
 
     @Override

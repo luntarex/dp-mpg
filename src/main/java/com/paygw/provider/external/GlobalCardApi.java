@@ -2,6 +2,12 @@ package com.paygw.provider.external;
 
 import java.util.Map;
 
+/**
+ * ADAPTER pattern - role: <b>Adaptee</b>.
+ * <p>
+ * Simulated card provider API: amount in cents, card data as a map, and the
+ * outcome as a response code ("00", "07", "61") instead of exceptions.
+ */
 public class GlobalCardApi extends SimulatedApi {
     private int nextRef;
 
