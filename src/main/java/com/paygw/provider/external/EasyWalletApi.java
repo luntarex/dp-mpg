@@ -2,6 +2,12 @@ package com.paygw.provider.external;
 
 import java.math.BigDecimal;
 
+/**
+ * ADAPTER pattern - role: <b>Adaptee</b>.
+ * <p>
+ * Simulated wallet API: amount in TRY, returns a reference string and throws
+ * {@link WalletException} (retryable or not) on errors.
+ */
 public class EasyWalletApi extends SimulatedApi {
     private static final BigDecimal LIMIT_TRY = new BigDecimal("50000");
     private int nextRef;

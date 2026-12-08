@@ -12,14 +12,21 @@ import java.math.BigDecimal;
 import java.util.Map;
 import java.util.Set;
 
+/**
+ * ADAPTER pattern - role: <b>Adapter</b> (object adapter, adaptee: {@link GlobalCardApi}).
+ * <p>
+ * Converts the amount to cents, the currency enum to a String and the card number
+ * to a map. Maps response codes: "00" to SUCCESS, "07" to DECLINED, anything else
+ * ("61" unavailable) to FAILED.
+ */
 public class GlobalCardAdapter implements PaymentProvider {
-private final BigDecimal fee_rate;
+private final BigDecimal feeRate;
 private static final Set<CurrencyCode> CURRENCIES = Set.of(CurrencyCode.TRY,CurrencyCode.USD,CurrencyCode.EUR);
 private final GlobalCardApi api;
 
-public GlobalCardAdapter(GlobalCardApi api,BigDecimal fee_rate){
+public GlobalCardAdapter(GlobalCardApi api,BigDecimal feeRate){
     this.api = api;
-    this.fee_rate = fee_rate;
+    this.feeRate = feeRate;
 }
 @Override
 public PaymentResult pay(PaymentRequest request) {
@@ -49,7 +56,7 @@ public String getName() {
 }
 @Override
 public BigDecimal getFeeRate() {
-    return fee_rate;
+    return feeRate;
 }
 @Override
 public Set<CurrencyCode> supportedCurrencies() {
