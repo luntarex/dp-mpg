@@ -3,7 +3,6 @@ package com.paygw.provider.adapter;
 import com.paygw.model.CurrencyCode;
 import com.paygw.model.PaymentRequest;
 import com.paygw.model.PaymentResult;
-import com.paygw.model.PaymentStatus;
 import com.paygw.provider.PaymentProvider;
 import com.paygw.provider.ProviderType;
 import com.paygw.provider.external.EasyWalletApi;
@@ -30,8 +29,7 @@ public class EasyWalletAdapter implements PaymentProvider {
     @Override
     public PaymentResult pay(PaymentRequest request) {
         if (!CURRENCIES.contains(request.getCurrency())) {
-            return new PaymentResult(PaymentStatus.DECLINED, null, getName(),
-                    "EasyWallet does not support " + request.getCurrency());
+            return PaymentResult.declined(getName(), "EasyWallet does not support " + request.getCurrency());
         }
         BigDecimal amountInTRY = request.getAmountInTRY();
         System.out.println("[ADAPTER] " + request.getAmount() + " " + request.getCurrency()
@@ -39,11 +37,11 @@ public class EasyWalletAdapter implements PaymentProvider {
 
         try {
             String ref = api.transfer(request.getCardNumber(), amountInTRY);
-            return new PaymentResult(PaymentStatus.SUCCESS, ref, getName(), "Approved");
+            return PaymentResult.success(ref, getName());
         } catch (WalletException e) {
-            PaymentStatus status = e.isRetryable() ? PaymentStatus.FAILED : PaymentStatus.DECLINED;
-            return new PaymentResult(status, null, getName(), e.getMessage());
-
+            return e.isRetryable()
+                    ? PaymentResult.failed(getName(), e.getMessage())
+                    : PaymentResult.declined(getName(), e.getMessage());
         }
     }
 
@@ -60,5 +58,10 @@ public class EasyWalletAdapter implements PaymentProvider {
     @Override
     public Set<CurrencyCode> supportedCurrencies() {
         return CURRENCIES;
+    }
+
+    @Override
+    public ProviderType getType() {
+        return ProviderType.EASYWALLET;
     }
 }

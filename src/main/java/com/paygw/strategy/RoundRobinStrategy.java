@@ -27,8 +27,7 @@ public class RoundRobinStrategy implements ProviderSelectionStrategy {
         if (candidates.isEmpty()) {
             return candidates;
         }
-        int start = counter % candidates.size();
-        counter++;
+        int start = Math.floorMod(counter++, candidates.size());
 
         List<PaymentProvider> rotated = new ArrayList<>(candidates.size());
         for (int i = 0; i < candidates.size(); i++) {

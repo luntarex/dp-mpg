@@ -20,12 +20,16 @@ import java.util.Objects;
  * providers and tries them one by one:
  * <ul>
  *   <li>{@code SUCCESS}, {@code DECLINED}, {@code BLOCKED}: stop and return the result.</li>
- *   <li>{@code FAILED} (technical error): fail over to the next provider
+ *   <li>A retryable (technical) failure: fail over to the next provider
  *       with the <b>same</b> request object, so the paymentID stays the same.</li>
  * </ul>
  * The strategy decides "in which order", the gateway decides "when to move on".
+ * <p>
+ * Implements {@link GatewayAdmin} as well as {@link PaymentService} so that
+ * {@code AppSystem} can hand out management access (strategy, history) without
+ * also exposing {@code process()}, which must only be called through the proxy.
  */
-public class PaymentGateway implements PaymentService {
+public class PaymentGateway implements PaymentService, GatewayAdmin {
 
     private final List<PaymentProvider> providers;
     private final TransactionHistory history;
@@ -42,11 +46,13 @@ public class PaymentGateway implements PaymentService {
     }
 
     /** Changes the selection algorithm at runtime. */
+    @Override
     public void setStrategy(ProviderSelectionStrategy strategy) {
         this.strategy = Objects.requireNonNull(strategy, "strategy");
         System.out.println("[GATEWAY] strategy changed to " + strategy.getName());
     }
 
+    @Override
     public ProviderSelectionStrategy getStrategy() {
         return strategy;
     }
@@ -55,6 +61,7 @@ public class PaymentGateway implements PaymentService {
         return providers;
     }
 
+    @Override
     public TransactionHistory getHistory() {
         return history;
     }
@@ -67,7 +74,7 @@ public class PaymentGateway implements PaymentService {
         if (ranked.isEmpty()) {
             String message = "no provider supports " + request.getCurrency();
             System.out.println("[GATEWAY] " + message);
-            return new PaymentResult(PaymentStatus.DECLINED, null, null, message);
+            return PaymentResult.declined(null, message);
         }
 
         PaymentResult last = null;
@@ -76,7 +83,7 @@ public class PaymentGateway implements PaymentService {
             last = provider.pay(request);
             history.record(request, provider, last);
 
-            if (last.getStatus() != PaymentStatus.FAILED) {
+            if (!last.getStatus().isRetryable()) {
                 // SUCCESS, DECLINED and BLOCKED are final: no failover
                 System.out.println("[GATEWAY] " + provider.getName() + " -> " + last.getStatus());
                 return last;

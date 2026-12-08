@@ -35,12 +35,12 @@ public final class SystemAssembler {
     /** The objects the CLI needs. */
     public static final class AppSystem {
         private final PaymentService service;
-        private final PaymentGateway gateway;
+        private final GatewayAdmin admin;
         private final ProviderFactory factory;
 
-        AppSystem(PaymentService service, PaymentGateway gateway, ProviderFactory factory) {
+        AppSystem(PaymentService service, GatewayAdmin admin, ProviderFactory factory) {
             this.service = service;
-            this.gateway = gateway;
+            this.admin = admin;
             this.factory = factory;
         }
 
@@ -49,9 +49,13 @@ public final class SystemAssembler {
             return service;
         }
 
-        /** Only for management: changing strategy, history and report. Never call process() on it directly. */
-        public PaymentGateway getGateway() {
-            return gateway;
+        /**
+         * Management only: changing strategy, history and report. This is
+         * {@link GatewayAdmin}, not {@link PaymentService}, so {@code process()}
+         * is not reachable from here and the proxy cannot be bypassed by accident.
+         */
+        public GatewayAdmin getAdmin() {
+            return admin;
         }
 
         /** Access to the SimulationControl of each fake API (demo and tests). */

@@ -15,12 +15,12 @@ import java.util.Set;
 /** Test double with a fixed name, fee and currency set. pay() is not used by strategy tests. */
 class StubProvider implements PaymentProvider {
 
-    private final String name;
+    private final ProviderType type;
     private final BigDecimal feeRate;
     private final Set<CurrencyCode> currencies;
 
-    StubProvider(String name, String feeRate, CurrencyCode first, CurrencyCode... rest) {
-        this.name = name;
+    StubProvider(ProviderType type, String feeRate, CurrencyCode first, CurrencyCode... rest) {
+        this.type = type;
         this.feeRate = new BigDecimal(feeRate);
         this.currencies = EnumSet.of(first, rest);
     }
@@ -28,19 +28,20 @@ class StubProvider implements PaymentProvider {
     /** The three providers with the values from the project plan (section 1.4), in ProviderType order. */
     static List<PaymentProvider> projectProviders() {
         return List.of(
-                new StubProvider(ProviderType.QUICKPAY.getDisplayName(), "0.020", CurrencyCode.TRY),
-                new StubProvider(ProviderType.GLOBALCARD.getDisplayName(), "0.029",
+                new StubProvider(ProviderType.QUICKPAY, "0.020", CurrencyCode.TRY),
+                new StubProvider(ProviderType.GLOBALCARD, "0.029",
                         CurrencyCode.TRY, CurrencyCode.USD, CurrencyCode.EUR),
-                new StubProvider(ProviderType.EASYWALLET.getDisplayName(), "0.015",
+                new StubProvider(ProviderType.EASYWALLET, "0.015",
                         CurrencyCode.TRY, CurrencyCode.EUR));
     }
 
     @Override
     public PaymentResult pay(PaymentRequest request) {
-        return new PaymentResult(PaymentStatus.SUCCESS, "STUB", name, "stub");
+        return new PaymentResult(PaymentStatus.SUCCESS, "STUB", getName(), "stub");
     }
 
-    @Override public String getName() { return name; }
+    @Override public String getName() { return type.getDisplayName(); }
     @Override public BigDecimal getFeeRate() { return feeRate; }
     @Override public Set<CurrencyCode> supportedCurrencies() { return currencies; }
+    @Override public ProviderType getType() { return type; }
 }

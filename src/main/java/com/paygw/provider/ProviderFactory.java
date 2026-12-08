@@ -29,25 +29,35 @@ public ProviderFactory(){
     this.simulationControls= new EnumMap<>(ProviderType.class);
 }
 
-public PaymentProvider create(ProviderType type) throws IllegalArgumentException{
-    switch(type){
-        case QUICKPAY:
+public PaymentProvider create(ProviderType type){
+    return switch (type) {
+        case QUICKPAY -> {
             QuickPayApi quickPayApi = new QuickPayApi();
             simulationControls.put(type, quickPayApi);
-            return new QuickPayAdapter(quickPayApi,QUICKPAY_FEE);
-        case GLOBALCARD:
+            yield new QuickPayAdapter(quickPayApi, QUICKPAY_FEE);
+        }
+        case GLOBALCARD -> {
             GlobalCardApi globalCardApi = new GlobalCardApi();
             simulationControls.put(type, globalCardApi);
-            return new GlobalCardAdapter(globalCardApi, GLOBALCARD_FEE);
-        case EASYWALLET:
+            yield new GlobalCardAdapter(globalCardApi, GLOBALCARD_FEE);
+        }
+        case EASYWALLET -> {
             EasyWalletApi easyWalletApi = new EasyWalletApi();
             simulationControls.put(type, easyWalletApi);
-            return new EasyWalletAdapter(easyWalletApi, EASYWALLET_FEE);
-        default:
-            throw new IllegalArgumentException("Unknown provider type: " + type);
-    }
+            yield new EasyWalletAdapter(easyWalletApi, EASYWALLET_FEE);
+        }
+        // no default: a new ProviderType makes this switch fail to compile
+    };
 }
+
+/**
+ * @throws IllegalStateException if {@code type} was never passed to {@link #create}
+ */
 public SimulationControl getControl(ProviderType type){
-    return simulationControls.get(type);
+    SimulationControl control = simulationControls.get(type);
+    if (control == null) {
+        throw new IllegalStateException(type + " not created yet");
+    }
+    return control;
 }
 }

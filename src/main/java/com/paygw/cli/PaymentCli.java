@@ -1,6 +1,5 @@
 package com.paygw.cli;
 
-import com.paygw.gateway.PaymentGateway;
 import com.paygw.gateway.SystemAssembler.AppSystem;
 import com.paygw.gateway.TransactionHistory;
 import com.paygw.model.CurrencyCode;
@@ -17,10 +16,8 @@ import com.paygw.strategy.RoundRobinStrategy;
 import java.io.PrintStream;
 import java.math.BigDecimal;
 import java.time.Clock;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Scanner;
 
 /**
@@ -33,16 +30,12 @@ public class PaymentCli {
     private final Clock clock;
     private final ConsoleIO io;
     private final PrintStream out;
-    private final Map<ProviderType, Boolean> online = new EnumMap<>(ProviderType.class);
 
     public PaymentCli(AppSystem system, Clock clock, Scanner in, PrintStream out) {
         this.system = system;
         this.clock = clock;
         this.io = new ConsoleIO(in, out);
         this.out = out;
-        for (ProviderType type : ProviderType.values()) {
-            online.put(type, true);
-        }
     }
 
     public void run() {
@@ -61,7 +54,7 @@ public class PaymentCli {
                     case "2" -> changeStrategy();
                     case "3" -> toggleProvider();
                     case "4" -> showHistory();
-                    case "5" -> out.println(system.getGateway().getHistory().formatReport());
+                    case "5" -> out.println(ReportPrinter.formatReport(system.getAdmin().getHistory().report()));
                     case "6" -> new DemoScenarios(clock, out).runInteractive(io);
                     default -> out.println("Unknown option: " + choice);
                 }
@@ -76,7 +69,7 @@ public class PaymentCli {
 
     private void printMenu() {
         out.println();
-        out.println("Current strategy: " + system.getGateway().getStrategy().getName());
+        out.println("Current strategy: " + system.getAdmin().getStrategy().getName());
         out.println("1) Make a payment");
         out.println("2) Change strategy");
         out.println("3) Turn a provider on/off (simulation)");
@@ -146,7 +139,7 @@ public class PaymentCli {
             default -> null;   // input closed
         };
         if (strategy != null) {
-            system.getGateway().setStrategy(strategy);
+            system.getAdmin().setStrategy(strategy);
         }
     }
 
@@ -155,35 +148,28 @@ public class PaymentCli {
         if (type == null) {
             return;
         }
-        boolean newState = !online.get(type);
         SimulationControl control = system.getFactory().getControl(type);
+        boolean newState = !control.isOnline();
         control.setOnline(newState);
-        online.put(type, newState);
         out.println(type.getDisplayName() + " is now " + (newState ? "ONLINE" : "OFFLINE"));
     }
 
     private ProviderType askProvider() {
         ProviderType[] types = ProviderType.values();
         for (int i = 0; i < types.length; i++) {
-            out.printf("%d) %s [%s]%n", i + 1, types[i].getDisplayName(),
-                    online.get(types[i]) ? "online" : "offline");
+            boolean isOnline = system.getFactory().getControl(types[i]).isOnline();
+            out.printf("%d) %s [%s]%n", i + 1, types[i].getDisplayName(), isOnline ? "online" : "offline");
         }
         int choice = io.askInt("Provider: ", 1, types.length);
         return choice == -1 ? null : types[choice - 1];
     }
 
     private void showHistory() {
-        PaymentGateway gateway = system.getGateway();
-        List<TransactionHistory.Entry> entries = gateway.getHistory().getEntries();
+        List<TransactionHistory.Entry> entries = system.getAdmin().getHistory().getEntries();
         if (entries.isEmpty()) {
             out.println("No transactions yet.");
             return;
         }
-        out.printf("%-10s %-8s %12s %-4s %-11s %-9s%n", "Payment", "Customer", "Amount", "Cur", "Provider", "Status");
-        for (TransactionHistory.Entry e : entries) {
-            out.printf("%-10s %-8s %12s %-4s %-11s %-9s%n",
-                    e.paymentID().substring(0, 8), e.customerID(), e.amount(), e.currency(),
-                    e.providerName(), e.status());
-        }
+        out.print(ReportPrinter.formatHistory(entries));
     }
 }

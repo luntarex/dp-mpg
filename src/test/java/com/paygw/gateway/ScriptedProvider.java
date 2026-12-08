@@ -5,6 +5,7 @@ import com.paygw.model.PaymentRequest;
 import com.paygw.model.PaymentResult;
 import com.paygw.model.PaymentStatus;
 import com.paygw.provider.PaymentProvider;
+import com.paygw.provider.ProviderType;
 
 import java.math.BigDecimal;
 import java.util.ArrayDeque;
@@ -25,6 +26,7 @@ class ScriptedProvider implements PaymentProvider {
     private final Set<CurrencyCode> currencies;
     private final Deque<PaymentStatus> script = new ArrayDeque<>();
     private PaymentStatus lastStatus = PaymentStatus.SUCCESS;
+    private ProviderType type;
     final List<PaymentRequest> received = new ArrayList<>();
 
     ScriptedProvider(String name, String feeRate, Set<CurrencyCode> currencies, PaymentStatus... statuses) {
@@ -40,6 +42,12 @@ class ScriptedProvider implements PaymentProvider {
 
     static ScriptedProvider all(String name, String fee, PaymentStatus... statuses) {
         return new ScriptedProvider(name, fee, EnumSet.allOf(CurrencyCode.class), statuses);
+    }
+
+    /** Gives this double an identity, for strategies that select by {@link ProviderType} rather than name. */
+    ScriptedProvider asType(ProviderType type) {
+        this.type = type;
+        return this;
     }
 
     @Override
@@ -58,4 +66,5 @@ class ScriptedProvider implements PaymentProvider {
     @Override public String getName() { return name; }
     @Override public BigDecimal getFeeRate() { return feeRate; }
     @Override public Set<CurrencyCode> supportedCurrencies() { return currencies; }
+    @Override public ProviderType getType() { return type; }
 }

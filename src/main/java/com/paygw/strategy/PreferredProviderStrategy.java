@@ -27,7 +27,7 @@ public class PreferredProviderStrategy implements ProviderSelectionStrategy {
         List<PaymentProvider> candidates =
                 ProviderSelectionStrategy.supporting(request.getCurrency(), providers);
         for (int i = 0; i < candidates.size(); i++) {
-            if (candidates.get(i).getName().equals(preferred.getDisplayName())) {
+            if (candidates.get(i).getType() == preferred) {
                 candidates.add(0, candidates.remove(i));
                 break;
             }

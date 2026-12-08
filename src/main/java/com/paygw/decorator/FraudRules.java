@@ -7,14 +7,13 @@ import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
 /**
- * Shared across every provider chain's FraudCheckDecorator (Kural 4):
- * one instance, so the velocity counter is not split per provider.
+ * Shared across every provider chain's {@code FraudCheckDecorator}: one
+ * instance, so the velocity counter is not split per provider.
  */
 public class FraudRules {
 
@@ -25,7 +24,8 @@ public class FraudRules {
 
     private final Clock clock;
     private final Map<String, Deque<Instant>> customerTimestamps = new HashMap<>();
-    private final Set<String> countedPaymentIds = new HashSet<>();
+    /** paymentID -> when it was counted; entries outside the velocity window are purged on every check. */
+    private final Map<String, Instant> countedPaymentIds = new HashMap<>();
 
     public FraudRules(Clock clock) {
         this.clock = clock;
@@ -49,8 +49,9 @@ public class FraudRules {
         while (!timestamps.isEmpty() && timestamps.peekFirst().isBefore(windowStart)) {
             timestamps.pollFirst();
         }
+        countedPaymentIds.values().removeIf(counted -> counted.isBefore(windowStart));
 
-        if (countedPaymentIds.add(request.getPaymentID())) {
+        if (countedPaymentIds.putIfAbsent(request.getPaymentID(), now) == null) {
             timestamps.addLast(now);
         }
 

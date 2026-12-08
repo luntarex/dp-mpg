@@ -3,13 +3,13 @@ package com.paygw.proxy;
 import com.paygw.gateway.PaymentService;
 import com.paygw.model.PaymentRequest;
 import com.paygw.model.PaymentResult;
-import com.paygw.model.PaymentStatus;
 import java.math.BigDecimal;
 
 /**
- * Protection proxy in front of the payment service (Kişi 2's single instance).
- * A request blocked here never reaches the gateway: no strategy, no provider,
- * no history entry.
+ * PROXY pattern - role: <b>Proxy</b> (protection proxy).
+ * <p>
+ * Sits in front of the payment service. A request blocked here never reaches
+ * the gateway: no strategy, no provider, no history entry.
  */
 public class AccessControlProxy implements PaymentService {
 
@@ -27,13 +27,13 @@ public class AccessControlProxy implements PaymentService {
 
         if (!registry.isRegistered(customerID)) {
             System.out.println("[PROXY] access denied: customer " + customerID + " not registered");
-            return new PaymentResult(PaymentStatus.BLOCKED, null, null, "customer not registered");
+            return PaymentResult.blocked("customer not registered");
         }
 
         BigDecimal amountTry = request.getAmountInTRY();
         if (!registry.canSpend(customerID, amountTry)) {
             System.out.println("[PROXY] access denied: daily limit exceeded");
-            return new PaymentResult(PaymentStatus.BLOCKED, null, null, "daily limit exceeded");
+            return PaymentResult.blocked("daily limit exceeded");
         }
 
         PaymentResult result = real.process(request);

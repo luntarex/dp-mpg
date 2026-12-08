@@ -15,6 +15,10 @@ public void setOnline(boolean online){
 public void forceNextFailures(int count){
     this.failuresLeft = count;
 }
+@Override
+public boolean isOnline(){
+    return online;
+}
 protected boolean isUnavailable(){
     if(!online) return true;
     if(failuresLeft > 0){

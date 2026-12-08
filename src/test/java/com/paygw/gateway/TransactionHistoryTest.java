@@ -57,7 +57,6 @@ class TransactionHistoryTest {
     @Test
     void emptyHistory_hasEmptyReport() {
         assertTrue(history.report().isEmpty());
-        assertEquals("No transactions yet.", history.formatReport());
     }
 
     @Test

@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Ready-made, repeatable scenarios for the video demo (plan, section 5 step 4).
+ * Ready-made, repeatable scenarios for the video demo.
  * <p>
  * Every DemoScenarios object builds its <b>own fresh system</b>, so fraud counters,
  * daily limits and history start from zero each time demo mode is opened.
@@ -75,7 +75,7 @@ public class DemoScenarios {
 
     public String report() {
         return "=== REPORT (demo mode) ===" + System.lineSeparator()
-                + system.getGateway().getHistory().formatReport();
+                + ReportPrinter.formatReport(system.getAdmin().getHistory().report());
     }
 
     /** Runs one scenario and returns the results of its payments, in order. */
@@ -190,7 +190,7 @@ public class DemoScenarios {
     }
 
     private void use(ProviderSelectionStrategy strategy) {
-        system.getGateway().setStrategy(strategy);
+        system.getAdmin().setStrategy(strategy);
     }
 
     private SimulationControl control(ProviderType type) {

@@ -5,7 +5,6 @@ import com.paygw.model.PaymentRequest;
 import com.paygw.provider.PaymentProvider;
 import com.paygw.provider.ProviderType;
 
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
@@ -46,15 +45,9 @@ public class CurrencyBasedStrategy implements ProviderSelectionStrategy {
                 ProviderSelectionStrategy.supporting(request.getCurrency(), providers);
         List<ProviderType> order = preferences.getOrDefault(request.getCurrency(), List.of());
 
-        // Provider names are matched through ProviderType.getDisplayName(), never with hard-coded strings
-        List<String> preferredNames = new ArrayList<>();
-        for (ProviderType type : order) {
-            preferredNames.add(type.getDisplayName());
-        }
-
         // Stable sort: providers missing from the preference list keep their original order at the end
         candidates.sort(Comparator.comparingInt(p -> {
-            int index = preferredNames.indexOf(p.getName());
+            int index = order.indexOf(p.getType());
             return index == -1 ? Integer.MAX_VALUE : index;
         }));
         return candidates;

@@ -36,18 +36,11 @@ public PaymentResult pay(PaymentRequest request) {
     System.out.println("[ADAPTER] " + request.getAmount() + " " + currencyCode + " -> " + cents + " cents");
 
     GlobalCardResponse response = api.charge(cents, currencyCode, cardData);
-    PaymentStatus status;
-    switch(response.getCode()){
-        case "00":
-            status = PaymentStatus.SUCCESS;
-            break;
-        case "07":
-            status = PaymentStatus.DECLINED;
-            break;
-        default:
-            status = PaymentStatus.FAILED;
-            break;
-    }
+    PaymentStatus status = switch (response.getCode()) {
+        case GlobalCardApi.APPROVED -> PaymentStatus.SUCCESS;
+        case GlobalCardApi.DO_NOT_HONOR -> PaymentStatus.DECLINED;
+        default -> PaymentStatus.FAILED;
+    };
     return new PaymentResult(status,response.getRefID(),getName(),response.getMessage());
 }
 @Override
@@ -61,5 +54,9 @@ public BigDecimal getFeeRate() {
 @Override
 public Set<CurrencyCode> supportedCurrencies() {
     return CURRENCIES;
+}
+@Override
+public ProviderType getType() {
+    return ProviderType.GLOBALCARD;
 }
 }

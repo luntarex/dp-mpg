@@ -120,21 +120,4 @@ public class TransactionHistory {
         }
         return stats;
     }
-
-    /** The report as a text table for the CLI. */
-    public String formatReport() {
-        List<ProviderStats> stats = report();
-        if (stats.isEmpty()) {
-            return "No transactions yet.";
-        }
-        StringBuilder sb = new StringBuilder();
-        sb.append(String.format("%-12s %8s %9s %8s %8s %15s %12s%n",
-                "Provider", "Attempts", "Successes", "Rate %", "Blocked", "Total (TRY)", "Fee (TRY)"));
-        for (ProviderStats s : stats) {
-            sb.append(String.format("%-12s %8d %9d %8s %8d %15s %12s%n",
-                    s.providerName(), s.attempts(), s.successes(), s.successRatePercent(),
-                    s.blockedByFraud(), s.totalAmountTRY(), s.totalFeeTRY()));
-        }
-        return sb.toString();
-    }
 }

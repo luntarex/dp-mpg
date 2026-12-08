@@ -114,8 +114,8 @@ class PaymentGatewayTest {
 
     @Test
     void setStrategy_changesWhichProviderIsUsed() {
-        ScriptedProvider cheap = ScriptedProvider.tryOnly("EasyWallet", "0.015", SUCCESS);
-        ScriptedProvider global = ScriptedProvider.all("GlobalCard", "0.029", SUCCESS);
+        ScriptedProvider cheap = ScriptedProvider.tryOnly("EasyWallet", "0.015", SUCCESS).asType(ProviderType.EASYWALLET);
+        ScriptedProvider global = ScriptedProvider.all("GlobalCard", "0.029", SUCCESS).asType(ProviderType.GLOBALCARD);
         PaymentGateway gw = gateway(cheap, global);
 
         assertEquals("EasyWallet", gw.process(tryPayment()).getProviderName());
