@@ -1,0 +1,43 @@
+@startuml seq-strategy
+title Strategy Pattern - Provider order chosen and changed at runtime
+skinparam sequenceMessageAlign center
+
+actor User
+participant "PaymentCli\n<<Client>>" as CLI
+participant "AccessControlProxy" as Proxy
+participant "PaymentGateway\n<<Context>>" as GW
+participant "LowestFeeStrategy\n<<ConcreteStrategy>>" as LF
+participant "CurrencyBasedStrategy\n<<ConcreteStrategy>>" as CB
+participant "EasyWallet chain\n<<PaymentProvider>>" as EW
+participant "QuickPay chain\n<<PaymentProvider>>" as QP
+
+== 1) Pay with LowestFeeStrategy (EasyWallet is down) ==
+User -> CLI : pay 1000 TRY
+CLI -> Proxy : process(request)
+Proxy -> GW : process(request)
+GW -> LF : rank(request, providers)
+LF --> GW : [EasyWallet, QuickPay, GlobalCard]
+GW -> EW : pay(request)
+EW --> GW : FAILED
+note right of GW : FAILED = technical error\n-> failover with the SAME request
+GW -> QP : pay(request)
+QP --> GW : SUCCESS
+GW --> Proxy : SUCCESS (QuickPay)
+Proxy --> CLI : SUCCESS (QuickPay)
+
+== 2) Change the strategy at runtime ==
+User -> CLI : change strategy
+CLI -> GW : setStrategy(new CurrencyBasedStrategy())
+note right of GW : Gateway code does not change,\nonly the strategy object is replaced
+
+== 3) Same payment, different provider order ==
+User -> CLI : pay 1000 TRY
+CLI -> Proxy : process(request)
+Proxy -> GW : process(request)
+GW -> CB : rank(request, providers)
+CB --> GW : [QuickPay, EasyWallet, GlobalCard]
+GW -> QP : pay(request)
+QP --> GW : SUCCESS
+GW --> Proxy : SUCCESS (QuickPay)
+Proxy --> CLI : SUCCESS (QuickPay)
+@enduml

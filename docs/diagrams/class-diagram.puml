@@ -1,0 +1,177 @@
+@startuml class-diagram
+!pragma layout smetana
+title Multi-Provider Payment Gateway - Class Diagram
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+
+package cli {
+  class PaymentCli <<Client>> {
+    +run()
+  }
+  class DemoScenarios {
+    +run(number: int): List<PaymentResult>
+    +runAll()
+    +report(): String
+  }
+}
+
+package gateway {
+  interface PaymentService <<Proxy: Subject>> {
+    +process(request: PaymentRequest): PaymentResult
+  }
+  class PaymentGateway <<Strategy: Context>> <<Proxy: RealSubject>> {
+    -providers: List<PaymentProvider>
+    -strategy: ProviderSelectionStrategy
+    +process(request: PaymentRequest): PaymentResult
+    +setStrategy(strategy: ProviderSelectionStrategy)
+    +getHistory(): TransactionHistory
+  }
+  class TransactionHistory {
+    +record(request, provider, result)
+    +report(): List<ProviderStats>
+  }
+  class SystemAssembler {
+    +{static} build(clock: Clock): AppSystem
+  }
+}
+
+package proxy {
+  class AccessControlProxy <<Proxy: Proxy>> {
+    -real: PaymentService
+    +process(request: PaymentRequest): PaymentResult
+  }
+  class CustomerRegistry {
+    +isRegistered(customerID): boolean
+    +canSpend(customerID, amountTry): boolean
+    +recordSpending(customerID, amountTry)
+  }
+}
+
+package strategy {
+  interface ProviderSelectionStrategy <<Strategy: Strategy>> {
+    +rank(request, providers): List<PaymentProvider>
+    +getName(): String
+  }
+  class LowestFeeStrategy <<ConcreteStrategy>>
+  class CurrencyBasedStrategy <<ConcreteStrategy>>
+  class RoundRobinStrategy <<ConcreteStrategy>>
+  class PreferredProviderStrategy <<ConcreteStrategy>>
+}
+
+package provider {
+  interface PaymentProvider <<Adapter: Target>> <<Decorator: Component>> {
+    +pay(request: PaymentRequest): PaymentResult
+    +getName(): String
+    +getFeeRate(): BigDecimal
+    +supportedCurrencies(): Set<CurrencyCode>
+  }
+  enum ProviderType {
+    QUICKPAY
+    GLOBALCARD
+    EASYWALLET
+  }
+  class ProviderFactory <<Simple Factory>> {
+    +create(type: ProviderType): PaymentProvider
+    +getControl(type: ProviderType): SimulationControl
+  }
+}
+
+package decorator {
+  abstract class PaymentProviderDecorator <<Decorator: Decorator>> {
+    #wrapped: PaymentProvider
+  }
+  class LoggingDecorator <<ConcreteDecorator>>
+  class FraudCheckDecorator <<ConcreteDecorator>>
+  class RetryDecorator <<ConcreteDecorator>>
+  class FraudRules {
+    +check(request): Optional<String>
+  }
+}
+
+package "provider.adapter" {
+  class QuickPayAdapter <<Adapter>>
+  class GlobalCardAdapter <<Adapter>>
+  class EasyWalletAdapter <<Adapter>>
+}
+
+package "provider.external" {
+  interface SimulationControl {
+    +setOnline(online: boolean)
+    +forceNextFailures(count: int)
+  }
+  abstract class SimulatedApi
+  class QuickPayApi <<Adaptee>> {
+    +sendPayment(cardNo, amountTL: double): boolean
+  }
+  class GlobalCardApi <<Adaptee>> {
+    +charge(cents: long, currency, cardData): GlobalCardResponse
+  }
+  class EasyWalletApi <<Adaptee>> {
+    +transfer(walletID, amountInTRY): String
+  }
+}
+
+package model {
+  class PaymentRequest
+  class PaymentResult
+  enum CurrencyCode
+  enum PaymentStatus
+}
+
+' ---- Client ----
+PaymentCli --> PaymentService : pays through
+PaymentCli --> PaymentGateway : strategy, report
+DemoScenarios ..> SystemAssembler : builds fresh system
+
+' ---- Proxy ----
+PaymentService <|.. AccessControlProxy
+PaymentService <|.. PaymentGateway
+AccessControlProxy --> PaymentService : real
+AccessControlProxy --> CustomerRegistry
+
+' ---- Strategy ----
+PaymentGateway --> ProviderSelectionStrategy : strategy
+PaymentGateway *-- TransactionHistory
+ProviderSelectionStrategy <|.. LowestFeeStrategy
+ProviderSelectionStrategy <|.. CurrencyBasedStrategy
+ProviderSelectionStrategy <|.. RoundRobinStrategy
+ProviderSelectionStrategy <|.. PreferredProviderStrategy
+PaymentGateway o-- "3" PaymentProvider : providers
+
+' ---- Decorator ----
+PaymentProvider <|.. PaymentProviderDecorator
+PaymentProviderDecorator o--> PaymentProvider : wrapped
+PaymentProviderDecorator <|-- LoggingDecorator
+PaymentProviderDecorator <|-- FraudCheckDecorator
+PaymentProviderDecorator <|-- RetryDecorator
+FraudCheckDecorator --> FraudRules : shared
+
+' ---- Adapter ----
+PaymentProvider <|.. QuickPayAdapter
+PaymentProvider <|.. GlobalCardAdapter
+PaymentProvider <|.. EasyWalletAdapter
+QuickPayAdapter --> QuickPayApi
+GlobalCardAdapter --> GlobalCardApi
+EasyWalletAdapter --> EasyWalletApi
+SimulationControl <|.. SimulatedApi
+SimulatedApi <|-- QuickPayApi
+SimulatedApi <|-- GlobalCardApi
+SimulatedApi <|-- EasyWalletApi
+
+' ---- Factory ----
+ProviderFactory ..> QuickPayAdapter : creates
+ProviderFactory ..> GlobalCardAdapter : creates
+ProviderFactory ..> EasyWalletAdapter : creates
+ProviderFactory --> SimulationControl : keeps for demo
+
+' ---- Wiring ----
+SystemAssembler ..> ProviderFactory
+SystemAssembler ..> PaymentGateway
+SystemAssembler ..> AccessControlProxy
+
+note bottom of model
+  Model classes are used by all packages
+  (arrows omitted for readability).
+end note
+@enduml
