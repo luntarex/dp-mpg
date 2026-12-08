@@ -58,6 +58,7 @@ The project can also be opened directly in IntelliJ IDEA, VS Code (with "Extensi
 - Registered customers: `c1` … `c6` (`c9` is not registered).
 - Normal test card: `4111111111111111` (press Enter to use it by default).
 - Blacklisted card: `4000000000000002`.
+- Card declined by GlobalCard: `4000000000000007` (any card ending in `0007`; use USD so the payment goes to GlobalCard).
 
 ### Demo mode
 
