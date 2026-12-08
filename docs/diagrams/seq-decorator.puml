@@ -1,0 +1,59 @@
+@startuml seq-decorator
+title Decorator Pattern - Logging, fraud check and retry wrapped around each provider
+skinparam sequenceMessageAlign center
+
+participant "PaymentGateway\n<<Client>>" as GW
+participant "LoggingDecorator\n<<ConcreteDecorator>>" as Log
+participant "FraudCheckDecorator\n<<ConcreteDecorator>>" as Fraud
+participant "FraudRules" as Rules
+participant "RetryDecorator\n<<ConcreteDecorator>>" as Retry
+participant "GlobalCardAdapter\n<<Component>>" as GCA
+
+== 1) Normal payment: the chain adds behaviour, the adapter never notices ==
+GW -> Log : pay(request)
+note right of Log : [LOG] -> GlobalCard ...\nstart = currentTimeMillis()
+Log -> Fraud : pay(request)
+Fraud -> Rules : check(request)
+Rules --> Fraud : Optional.empty()
+note right of Fraud : no violation,\nso the call is forwarded unchanged
+Fraud -> Retry : pay(request)
+Retry -> GCA : pay(request)
+GCA --> Retry : PaymentResult(SUCCESS, "GC-1")
+Retry --> Fraud : PaymentResult(SUCCESS, "GC-1")
+Fraud --> Log : PaymentResult(SUCCESS, "GC-1")
+note right of Log : [LOG] <- SUCCESS (elapsed ms)
+Log --> GW : PaymentResult(SUCCESS, "GC-1")
+
+== 2) Fraud block: the chain is cut short before the adapter ==
+GW -> Log : pay(request)\n(blacklisted card)
+Log -> Fraud : pay(request)
+Fraud -> Rules : check(request)
+Rules --> Fraud : Optional.of("blacklisted card")
+note right of Fraud
+  [FRAUD] blocked: blacklisted card
+  RetryDecorator and the adapter
+  are never called
+end note
+Fraud --> Log : PaymentResult(BLOCKED, null, msg)
+Log --> GW : PaymentResult(BLOCKED, null, msg)
+
+== 3) Retry: a technical failure is hidden from everything above RetryDecorator ==
+GW -> Log : pay(request)
+Log -> Fraud : pay(request)
+Fraud -> Rules : check(request)
+Rules --> Fraud : Optional.empty()
+Fraud -> Retry : pay(request)
+Retry -> GCA : pay(request)  (attempt 1)
+GCA --> Retry : PaymentResult(FAILED)
+note right of Retry : status == FAILED and\nattempt < maxAttempts,\nso Retry calls again
+Retry -> GCA : pay(request)  (attempt 2)
+GCA --> Retry : PaymentResult(SUCCESS, "GC-2")
+note right of Retry
+  Logging and FraudCheck only see
+  one call and one final result;
+  they never know a retry happened
+end note
+Retry --> Fraud : PaymentResult(SUCCESS, "GC-2")
+Fraud --> Log : PaymentResult(SUCCESS, "GC-2")
+Log --> GW : PaymentResult(SUCCESS, "GC-2")
+@enduml
