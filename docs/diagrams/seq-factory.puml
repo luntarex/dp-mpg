@@ -1,0 +1,54 @@
+@startuml seq-factory
+title Factory Method Pattern - Creating providers and keeping their simulation controls
+skinparam sequenceMessageAlign center
+
+participant "SystemAssembler" as SA
+participant "ProviderFactory\n<<Client>>" as F
+participant "EasyWalletCreator\n<<ConcreteCreator>>" as C
+participant "EasyWalletApi\n<<Adaptee>>" as API
+participant "EasyWalletAdapter\n<<ConcreteProduct>>" as AD
+participant "simulationControls\n(EnumMap)" as MAP
+participant "DemoScenarios" as DEMO
+
+== 1) Creation: the caller only knows ProviderType ==
+SA -> F ** : new ProviderFactory()
+SA -> F : create(ProviderType.EASYWALLET)
+F -> C ** : creatorFor(EASYWALLET)\n(switch, no default branch)
+F -> C : create()
+note right of C
+  create() is written once, in ProviderCreator.
+  The two factory methods below are
+  the only parts EasyWalletCreator writes.
+end note
+C -> C : createApi()
+activate C
+C -> API ** : new EasyWalletApi()
+deactivate C
+C -> C : createAdapter(api)
+activate C
+C -> AD ** : new EasyWalletAdapter(api, 0.015)
+deactivate C
+C --> F : Created(provider, control = api)
+F -> MAP : put(EASYWALLET, api)
+F --> SA : PaymentProvider (bare adapter)
+note right of SA
+  The caller never writes "new EasyWalletAdapter".
+  Each fee rate lives in its provider's creator.
+  Decorators are added here, by SystemAssembler:
+  Logging -> Fraud -> Retry -> adapter
+end note
+
+== 2) Simulation: the same API object is reached through the factory ==
+DEMO -> F : getControl(ProviderType.EASYWALLET)
+F -> MAP : get(EASYWALLET)
+MAP --> F : api (as SimulationControl)
+F --> DEMO : SimulationControl
+DEMO -> API : setOnline(false)
+note right of API
+  The adapter holds the same object,
+  so its next pay() call returns FAILED.
+  The demo can only see setOnline / isOnline /
+  forceNextFailures, not the payment method (ISP).
+  getControl before create() throws IllegalStateException.
+end note
+@enduml

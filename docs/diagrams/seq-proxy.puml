@@ -1,0 +1,49 @@
+@startuml seq-proxy
+title Proxy Pattern - Access control in front of the payment gateway
+skinparam sequenceMessageAlign center
+
+actor User
+participant "PaymentCli\n<<Client>>" as CLI
+participant "AccessControlProxy\n<<Proxy>>" as Proxy
+participant "CustomerRegistry" as Reg
+participant "PaymentGateway\n<<RealSubject>>" as GW
+
+== 1) Unregistered customer: the gateway is never reached ==
+User -> CLI : pay as c9
+CLI -> Proxy : process(request)
+Proxy -> Reg : isRegistered("c9")
+Reg --> Proxy : false
+note right of Proxy
+  [PROXY] access denied:
+  customer c9 not registered
+  GW.process() is never called:
+  no strategy, no provider, no history entry
+end note
+Proxy --> CLI : PaymentResult(BLOCKED, "customer not registered")
+
+== 2) Daily limit exceeded: blocked after two earlier payments today ==
+User -> CLI : pay 1000 TRY as c1
+CLI -> Proxy : process(request)
+Proxy -> Reg : isRegistered("c1")
+Reg --> Proxy : true
+Proxy -> Reg : canSpend("c1", 1000)
+note right of Reg : today's spending (c1) = 29,500\n29,500 + 1,000 = 30,500 > 30,000 limit
+Reg --> Proxy : false
+note right of Proxy : [PROXY] access denied:\ndaily limit exceeded
+Proxy --> CLI : PaymentResult(BLOCKED, "daily limit exceeded")
+
+== 3) Allowed payment: the proxy delegates and then updates the registry ==
+User -> CLI : pay 500 TRY as c1
+CLI -> Proxy : process(request)
+Proxy -> Reg : isRegistered("c1")
+Reg --> Proxy : true
+Proxy -> Reg : canSpend("c1", 500)
+note right of Reg : 29,500 + 500 = 30,000\nnot over the limit (<=), so allowed
+Reg --> Proxy : true
+Proxy -> GW : process(request)
+note right of GW : strategy picks a provider order,\ndecorator chain runs, see 4.3/4.5
+GW --> Proxy : PaymentResult(SUCCESS, "QP-1")
+Proxy -> Reg : recordSpending("c1", 500)
+note right of Reg : only called when result.isSuccess();\na DECLINED/FAILED payment does not consume the limit
+Proxy --> CLI : PaymentResult(SUCCESS, "QP-1")
+@enduml

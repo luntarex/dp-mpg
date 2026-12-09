@@ -5,6 +5,7 @@ import com.paygw.model.PaymentRequest;
 import com.paygw.model.PaymentResult;
 import com.paygw.model.PaymentStatus;
 import com.paygw.provider.PaymentProvider;
+import com.paygw.provider.ProviderType;
 import java.math.BigDecimal;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -42,6 +43,17 @@ public class StubProvider implements PaymentProvider {
         callCount++;
         PaymentStatus status = scriptedStatuses.isEmpty() ? defaultStatus : scriptedStatuses.pollFirst();
         return new PaymentResult(status, status == PaymentStatus.SUCCESS ? "TX-" + callCount : null, name, status.name());
+    }
+
+    /** The real provider with this display name, or null for a made-up name. */
+    @Override
+    public ProviderType getType() {
+        for (ProviderType type : ProviderType.values()) {
+            if (type.getDisplayName().equals(name)) {
+                return type;
+            }
+        }
+        return null;
     }
 
     @Override

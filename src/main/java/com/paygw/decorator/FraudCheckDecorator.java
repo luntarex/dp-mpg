@@ -2,10 +2,16 @@ package com.paygw.decorator;
 
 import com.paygw.model.PaymentRequest;
 import com.paygw.model.PaymentResult;
-import com.paygw.model.PaymentStatus;
 import com.paygw.provider.PaymentProvider;
 import java.util.Optional;
 
+/**
+ * DECORATOR pattern - role: <b>ConcreteDecorator</b>.
+ * <p>
+ * Checks {@link FraudRules} before forwarding the call; a violation short-circuits
+ * the chain, so the wrapped provider (and anything below it, such as RetryDecorator)
+ * is never called.
+ */
 public class FraudCheckDecorator extends PaymentProviderDecorator {
 
     private final FraudRules fraudRules;
@@ -20,7 +26,8 @@ public class FraudCheckDecorator extends PaymentProviderDecorator {
         Optional<String> violation = fraudRules.check(request);
         if (violation.isPresent()) {
             System.out.println("[FRAUD] blocked: " + violation.get());
-            return new PaymentResult(PaymentStatus.BLOCKED, null, wrapped.getName(), violation.get());
+            // No provider name: the provider never saw this request
+            return PaymentResult.blocked(violation.get());
         }
         return wrapped.pay(request);
     }

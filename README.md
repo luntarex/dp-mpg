@@ -11,10 +11,11 @@ A command-line payment module that sends payments to three **simulated** payment
 | Pattern | Category | Where | Purpose |
 |---|---|---|---|
 | Adapter | Structural | `provider/adapter/` | Converts three different provider APIs to the common `PaymentProvider` interface |
-| Factory (Simple Factory) | Creational | `provider/ProviderFactory` | Creates providers in one place |
+| Factory Method | Creational | `provider/ProviderCreator` + one creator per provider, used by `ProviderFactory` | Creates each provider (API + adapter + fee rate) in one place; a new provider is a new creator class |
 | Decorator | Structural | `decorator/` | Adds logging, fraud check and retry around each provider |
 | Proxy | Structural | `proxy/AccessControlProxy` | Blocks unregistered customers and daily limit violations before the gateway |
 | Strategy | Behavioral | `strategy/` | Selects the provider order at runtime (lowest fee, currency based, round robin, preferred) |
+| Template Method (supporting) | Behavioral | `provider/adapter/AbstractProviderAdapter` | Shares the currency check and getters of all adapters; each adapter only writes `doPay` |
 
 How a payment flows through the system:
 
@@ -87,9 +88,9 @@ These scenarios are also verified automatically by `DemoScenariosIntegrationTest
 src/main/java/com/paygw/
 ├── Main.java            entry point
 ├── model/               PaymentRequest, PaymentResult, CurrencyCode, PaymentStatus
-├── provider/            PaymentProvider, ProviderType, ProviderFactory
+├── provider/            PaymentProvider, ProviderType, ProviderFactory, ProviderCreator + creators
 │   ├── external/        simulated provider APIs + SimulationControl
-│   └── adapter/         one adapter per provider
+│   └── adapter/         AbstractProviderAdapter + one adapter per provider
 ├── decorator/           Logging, FraudCheck, Retry decorators + FraudRules
 ├── proxy/               AccessControlProxy + CustomerRegistry
 ├── strategy/            provider selection strategies

@@ -62,6 +62,7 @@ package strategy {
 package provider {
   interface PaymentProvider <<Adapter: Target>> <<Decorator: Component>> {
     +pay(request: PaymentRequest): PaymentResult
+    +getType(): ProviderType
     +getName(): String
     +getFeeRate(): BigDecimal
     +supportedCurrencies(): Set<CurrencyCode>
@@ -71,10 +72,18 @@ package provider {
     GLOBALCARD
     EASYWALLET
   }
-  class ProviderFactory <<Simple Factory>> {
+  class ProviderFactory <<Factory Method: Client>> {
     +create(type: ProviderType): PaymentProvider
     +getControl(type: ProviderType): SimulationControl
   }
+  abstract class "ProviderCreator<A>" as ProviderCreator <<Factory Method: Creator>> {
+    #{abstract} createApi(): A
+    #{abstract} createAdapter(api: A): PaymentProvider
+    ~create(): Created
+  }
+  class QuickPayCreator <<ConcreteCreator>>
+  class GlobalCardCreator <<ConcreteCreator>>
+  class EasyWalletCreator <<ConcreteCreator>>
 }
 
 package decorator {
@@ -90,6 +99,10 @@ package decorator {
 }
 
 package "provider.adapter" {
+  abstract class AbstractProviderAdapter <<Template Method: AbstractClass>> {
+    +pay(request): PaymentResult {final}
+    #{abstract} doPay(request): PaymentResult
+  }
   class QuickPayAdapter <<Adapter>>
   class GlobalCardAdapter <<Adapter>>
   class EasyWalletAdapter <<Adapter>>
@@ -98,6 +111,7 @@ package "provider.adapter" {
 package "provider.external" {
   interface SimulationControl {
     +setOnline(online: boolean)
+    +isOnline(): boolean
     +forceNextFailures(count: int)
   }
   abstract class SimulatedApi
@@ -148,9 +162,10 @@ PaymentProviderDecorator <|-- RetryDecorator
 FraudCheckDecorator --> FraudRules : shared
 
 ' ---- Adapter ----
-PaymentProvider <|.. QuickPayAdapter
-PaymentProvider <|.. GlobalCardAdapter
-PaymentProvider <|.. EasyWalletAdapter
+PaymentProvider <|.. AbstractProviderAdapter
+AbstractProviderAdapter <|-- QuickPayAdapter
+AbstractProviderAdapter <|-- GlobalCardAdapter
+AbstractProviderAdapter <|-- EasyWalletAdapter
 QuickPayAdapter --> QuickPayApi
 GlobalCardAdapter --> GlobalCardApi
 EasyWalletAdapter --> EasyWalletApi
@@ -160,9 +175,11 @@ SimulatedApi <|-- GlobalCardApi
 SimulatedApi <|-- EasyWalletApi
 
 ' ---- Factory ----
-ProviderFactory ..> QuickPayAdapter : creates
-ProviderFactory ..> GlobalCardAdapter : creates
-ProviderFactory ..> EasyWalletAdapter : creates
+ProviderFactory ..> ProviderCreator : picks by ProviderType
+ProviderCreator <|-- QuickPayCreator
+ProviderCreator <|-- GlobalCardCreator
+ProviderCreator <|-- EasyWalletCreator
+ProviderCreator ..> PaymentProvider : createAdapter()
 ProviderFactory --> SimulationControl : keeps for demo
 
 ' ---- Wiring ----

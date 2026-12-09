@@ -2,6 +2,7 @@ package com.paygw.proxy;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.paygw.model.CurrencyCode;
@@ -13,6 +14,7 @@ import com.paygw.testutil.StubService;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -88,5 +90,36 @@ class AccessControlProxyTest {
         clock.advance(Duration.ofDays(1));
 
         assertTrue(registry.canSpend("c1", new BigDecimal("29000")));
+    }
+
+    @Test
+    void exactlyReachingTheDailyLimitIsAllowed() {
+        proxy.process(new PaymentRequest("c1", new BigDecimal("29500"), CurrencyCode.TRY, "4111111111111111"));
+
+        PaymentResult atLimit = proxy.process(new PaymentRequest("c1", new BigDecimal("500"), CurrencyCode.TRY, "4111111111111111"));
+        PaymentResult overLimit = proxy.process(new PaymentRequest("c1", new BigDecimal("0.01"), CurrencyCode.TRY, "4111111111111111"));
+
+        assertEquals(PaymentStatus.SUCCESS, atLimit.getStatus());   // 29,500 + 500 = 30,000 is not over the limit
+        assertEquals(PaymentStatus.BLOCKED, overLimit.getStatus());
+    }
+
+    @Test
+    void customRegistryUsesGivenCustomersAndLimit() {
+        AccessControlProxy custom = new AccessControlProxy(stubService,
+                new CustomerRegistry(Set.of("x1"), new BigDecimal("100"), clock));
+
+        assertEquals(PaymentStatus.BLOCKED,
+                custom.process(new PaymentRequest("c1", new BigDecimal("10"), CurrencyCode.TRY, "4111111111111111")).getStatus());
+        assertEquals(PaymentStatus.SUCCESS,
+                custom.process(new PaymentRequest("x1", new BigDecimal("100"), CurrencyCode.TRY, "4111111111111111")).getStatus());
+        assertEquals(PaymentStatus.BLOCKED,
+                custom.process(new PaymentRequest("x1", new BigDecimal("1"), CurrencyCode.TRY, "4111111111111111")).getStatus());
+    }
+
+    @Test
+    void blockedResultNamesNoProvider() {
+        PaymentResult result = proxy.process(new PaymentRequest("c9", new BigDecimal("100"), CurrencyCode.TRY, "4111111111111111"));
+
+        assertNull(result.getProviderName());
     }
 }
