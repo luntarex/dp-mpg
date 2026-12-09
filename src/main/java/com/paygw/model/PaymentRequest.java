@@ -6,7 +6,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * An immutable payment request. The amount is rounded to 2 decimals and must be positive.
+ * An immutable payment request. The amount is rounded to 2 decimals and must be at least 0.01 after rounding.
  * The paymentID stays the same across retries and failovers.
  */
 public final class PaymentRequest {
@@ -26,12 +26,14 @@ public final class PaymentRequest {
         if (customerID == null || currency == null || cardNumber == null) {
             throw new IllegalArgumentException("customerID, currency and cardNumber are required");
         }
-        if (amount == null || amount.signum() <= 0) {
-            throw new IllegalArgumentException("amount must be positive");
+        // Round first, then check: 0.004 would otherwise pass and become 0.00
+        BigDecimal rounded = amount == null ? null : amount.setScale(2, RoundingMode.HALF_UP);
+        if (rounded == null || rounded.signum() <= 0) {
+            throw new IllegalArgumentException("amount must be at least 0.01");
         }
         this.paymentID = Objects.requireNonNull(paymentID, "paymentID");
         this.customerID = customerID;
-        this.amount = amount.setScale(2, RoundingMode.HALF_UP);
+        this.amount = rounded;
         this.currency = currency;
         this.cardNumber = cardNumber;
     }
