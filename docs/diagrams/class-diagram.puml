@@ -14,24 +14,32 @@ package cli {
     +runAll()
     +report(): String
   }
+  class ReportPrinter {
+    ~report(stats): String
+    ~history(entries): String
+  }
 }
 
 package gateway {
   interface PaymentService <<Proxy: Subject>> {
     +process(request: PaymentRequest): PaymentResult
   }
+  interface GatewayAdmin {
+    +setStrategy(strategy: ProviderSelectionStrategy)
+    +getStrategy(): ProviderSelectionStrategy
+    +getHistory(): TransactionHistory
+  }
   class PaymentGateway <<Strategy: Context>> <<Proxy: RealSubject>> {
     -providers: List<PaymentProvider>
     -strategy: ProviderSelectionStrategy
     +process(request: PaymentRequest): PaymentResult
     +setStrategy(strategy: ProviderSelectionStrategy)
-    +getHistory(): TransactionHistory
   }
   class TransactionHistory {
     +record(request, provider, result)
     +report(): List<ProviderStats>
   }
-  class SystemAssembler {
+  class SystemAssembler <<composition root>> {
     +{static} build(clock: Clock): AppSystem
   }
 }
@@ -53,6 +61,10 @@ package strategy {
     +rank(request, providers): List<PaymentProvider>
     +getName(): String
   }
+  abstract class AbstractSelectionStrategy <<Template Method: AbstractClass>> {
+    +final rank(request, providers): List<PaymentProvider>
+    #{abstract} order(request, candidates): List<PaymentProvider>
+  }
   class LowestFeeStrategy <<ConcreteStrategy>>
   class CurrencyBasedStrategy <<ConcreteStrategy>>
   class RoundRobinStrategy <<ConcreteStrategy>>
@@ -72,14 +84,14 @@ package provider {
     GLOBALCARD
     EASYWALLET
   }
-  class ProviderFactory <<Factory Method: Client>> {
+  class ProviderFactory {
     +create(type: ProviderType): PaymentProvider
     +getControl(type: ProviderType): SimulationControl
   }
   abstract class "ProviderCreator<A>" as ProviderCreator <<Factory Method: Creator>> {
     #{abstract} createApi(): A
     #{abstract} createAdapter(api: A): PaymentProvider
-    ~create(): Created
+    ~final create(): Created
   }
   class QuickPayCreator <<ConcreteCreator>>
   class GlobalCardCreator <<ConcreteCreator>>
@@ -100,7 +112,7 @@ package decorator {
 
 package "provider.adapter" {
   abstract class AbstractProviderAdapter <<Template Method: AbstractClass>> {
-    +pay(request): PaymentResult {final}
+    +final pay(request): PaymentResult
     #{abstract} doPay(request): PaymentResult
   }
   class QuickPayAdapter <<Adapter>>
@@ -130,27 +142,32 @@ package model {
   class PaymentRequest
   class PaymentResult
   enum CurrencyCode
-  enum PaymentStatus
+  enum PaymentStatus {
+    +isRetryable(): boolean
+  }
 }
 
 ' ---- Client ----
 PaymentCli --> PaymentService : pays through
-PaymentCli --> PaymentGateway : strategy, report
+PaymentCli --> GatewayAdmin : strategy, history
+PaymentCli ..> ReportPrinter
 DemoScenarios ..> SystemAssembler : builds fresh system
 
 ' ---- Proxy ----
 PaymentService <|.. AccessControlProxy
 PaymentService <|.. PaymentGateway
+GatewayAdmin <|.. PaymentGateway
 AccessControlProxy --> PaymentService : real
 AccessControlProxy --> CustomerRegistry
 
-' ---- Strategy ----
+' ---- Strategy + Template Method ----
 PaymentGateway --> ProviderSelectionStrategy : strategy
 PaymentGateway *-- TransactionHistory
-ProviderSelectionStrategy <|.. LowestFeeStrategy
-ProviderSelectionStrategy <|.. CurrencyBasedStrategy
-ProviderSelectionStrategy <|.. RoundRobinStrategy
-ProviderSelectionStrategy <|.. PreferredProviderStrategy
+ProviderSelectionStrategy <|.. AbstractSelectionStrategy
+AbstractSelectionStrategy <|-- LowestFeeStrategy
+AbstractSelectionStrategy <|-- CurrencyBasedStrategy
+AbstractSelectionStrategy <|-- RoundRobinStrategy
+AbstractSelectionStrategy <|-- PreferredProviderStrategy
 PaymentGateway o-- "3" PaymentProvider : providers
 
 ' ---- Decorator ----
@@ -161,7 +178,7 @@ PaymentProviderDecorator <|-- FraudCheckDecorator
 PaymentProviderDecorator <|-- RetryDecorator
 FraudCheckDecorator --> FraudRules : shared
 
-' ---- Adapter ----
+' ---- Adapter + Template Method ----
 PaymentProvider <|.. AbstractProviderAdapter
 AbstractProviderAdapter <|-- QuickPayAdapter
 AbstractProviderAdapter <|-- GlobalCardAdapter
@@ -174,13 +191,15 @@ SimulatedApi <|-- QuickPayApi
 SimulatedApi <|-- GlobalCardApi
 SimulatedApi <|-- EasyWalletApi
 
-' ---- Factory ----
-ProviderFactory ..> ProviderCreator : picks by ProviderType
+' ---- Factory Method ----
+ProviderFactory --> ProviderCreator : picks creator
+ProviderFactory --> SimulationControl : keeps for demo
 ProviderCreator <|-- QuickPayCreator
 ProviderCreator <|-- GlobalCardCreator
 ProviderCreator <|-- EasyWalletCreator
-ProviderCreator ..> PaymentProvider : createAdapter()
-ProviderFactory --> SimulationControl : keeps for demo
+QuickPayCreator ..> QuickPayAdapter : creates
+GlobalCardCreator ..> GlobalCardAdapter : creates
+EasyWalletCreator ..> EasyWalletAdapter : creates
 
 ' ---- Wiring ----
 SystemAssembler ..> ProviderFactory

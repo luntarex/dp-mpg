@@ -15,7 +15,7 @@ A command-line payment module that sends payments to three **simulated** payment
 | Decorator | Structural | `decorator/` | Adds logging, fraud check and retry around each provider |
 | Proxy | Structural | `proxy/AccessControlProxy` | Blocks unregistered customers and daily limit violations before the gateway |
 | Strategy | Behavioral | `strategy/` | Selects the provider order at runtime (lowest fee, currency based, round robin, preferred) |
-| Template Method (supporting) | Behavioral | `provider/adapter/AbstractProviderAdapter` | Shares the currency check and getters of all adapters; each adapter only writes `doPay` |
+| Template Method (supporting) | Behavioral | `provider/adapter/AbstractProviderAdapter`, `strategy/AbstractSelectionStrategy` | Fixes the shared steps once: the currency check of all adapters (each only writes `doPay`) and the currency filter of all strategies (each only writes `order`) |
 
 How a payment flows through the system:
 
@@ -93,9 +93,9 @@ src/main/java/com/paygw/
 │   └── adapter/         AbstractProviderAdapter + one adapter per provider
 ├── decorator/           Logging, FraudCheck, Retry decorators + FraudRules
 ├── proxy/               AccessControlProxy + CustomerRegistry
-├── strategy/            provider selection strategies
-├── gateway/             PaymentService, PaymentGateway, TransactionHistory, SystemAssembler
-└── cli/                 command-line menu and demo scenarios
+├── strategy/            AbstractSelectionStrategy + four provider selection strategies
+├── gateway/             PaymentService, GatewayAdmin, PaymentGateway, TransactionHistory, SystemAssembler
+└── cli/                 command-line menu, report printer and demo scenarios
 docs/                    design document and UML diagrams
 ```
 
@@ -103,6 +103,6 @@ docs/                    design document and UML diagrams
 
 | Member | Responsibility |
 |---|---|
-| Murat Kazancıoğlu | Adapter, Factory, simulated provider APIs, shared models |
+| Murat Kazancıoğlu | Adapter, Factory Method, simulated provider APIs, shared models |
 | Tamer Emeç | Decorator, Proxy, fraud rules, customer registry |
 | Ceylan Eroltu | Strategy, PaymentGateway, transaction history, CLI, demo scenarios, integration |
