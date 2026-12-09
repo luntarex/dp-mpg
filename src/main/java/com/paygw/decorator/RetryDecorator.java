@@ -2,13 +2,12 @@ package com.paygw.decorator;
 
 import com.paygw.model.PaymentRequest;
 import com.paygw.model.PaymentResult;
-import com.paygw.model.PaymentStatus;
 import com.paygw.provider.PaymentProvider;
 
 /**
  * DECORATOR pattern - role: <b>ConcreteDecorator</b>.
  * <p>
- * Repeats the call while the result is FAILED (a technical failure), up to
+ * Repeats the call while the result is retryable (FAILED, a technical failure), up to
  * {@code maxAttempts} times in total. A DECLINED or BLOCKED result is final
  * and is returned immediately.
  */
@@ -27,7 +26,7 @@ public class RetryDecorator extends PaymentProviderDecorator {
     @Override
     public PaymentResult pay(PaymentRequest request) {
         PaymentResult result = wrapped.pay(request);
-        for (int attempt = 2; attempt <= maxAttempts && result.getStatus() == PaymentStatus.FAILED; attempt++) {
+        for (int attempt = 2; attempt <= maxAttempts && result.getStatus().isRetryable(); attempt++) {
             System.out.println("[RETRY] attempt " + attempt + "/" + maxAttempts);
             result = wrapped.pay(request);
         }

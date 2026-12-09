@@ -8,6 +8,14 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
+/**
+ * Used by {@link AccessControlProxy}: knows which customers are registered and how
+ * much each one has spent today, in TRY. The daily total resets when the date
+ * (from the injected {@link Clock}) changes.
+ * <p>
+ * {@code canSpend} and {@code recordSpending} are separate calls (check, then act),
+ * which is safe only because the CLI is single-threaded.
+ */
 public class CustomerRegistry {
 
     /** The project's default registered customers and daily limit. */

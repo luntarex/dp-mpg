@@ -2,7 +2,6 @@ package com.paygw.decorator;
 
 import com.paygw.model.PaymentRequest;
 import com.paygw.model.PaymentResult;
-import com.paygw.model.PaymentStatus;
 import com.paygw.provider.PaymentProvider;
 import java.util.Optional;
 
@@ -27,7 +26,8 @@ public class FraudCheckDecorator extends PaymentProviderDecorator {
         Optional<String> violation = fraudRules.check(request);
         if (violation.isPresent()) {
             System.out.println("[FRAUD] blocked: " + violation.get());
-            return new PaymentResult(PaymentStatus.BLOCKED, null, wrapped.getName(), violation.get());
+            // No provider name: the provider never saw this request
+            return PaymentResult.blocked(violation.get());
         }
         return wrapped.pay(request);
     }
