@@ -6,6 +6,13 @@ import com.paygw.model.PaymentStatus;
 import com.paygw.provider.PaymentProvider;
 import java.util.Optional;
 
+/**
+ * DECORATOR pattern - role: <b>ConcreteDecorator</b>.
+ * <p>
+ * Checks {@link FraudRules} before forwarding the call; a violation short-circuits
+ * the chain, so the wrapped provider (and anything below it, such as RetryDecorator)
+ * is never called.
+ */
 public class FraudCheckDecorator extends PaymentProviderDecorator {
 
     private final FraudRules fraudRules;

@@ -4,6 +4,11 @@ import com.paygw.model.PaymentRequest;
 import com.paygw.model.PaymentResult;
 import com.paygw.provider.PaymentProvider;
 
+/**
+ * DECORATOR pattern - role: <b>ConcreteDecorator</b>.
+ * <p>
+ * Logs the call and its result around the wrapped provider, with how long it took.
+ */
 public class LoggingDecorator extends PaymentProviderDecorator {
 
     public LoggingDecorator(PaymentProvider wrapped) {
@@ -13,10 +18,10 @@ public class LoggingDecorator extends PaymentProviderDecorator {
     @Override
     public PaymentResult pay(PaymentRequest request) {
         System.out.println("[LOG] -> " + wrapped.getName() + " " + request);
-        long start = System.currentTimeMillis();
+        long startNanos = System.nanoTime();
         PaymentResult result = wrapped.pay(request);
-        long elapsed = System.currentTimeMillis() - start;
-        System.out.println("[LOG] <- " + result.getStatus() + " (" + elapsed + " ms)");
+        long elapsedMillis = (System.nanoTime() - startNanos) / 1_000_000;
+        System.out.println("[LOG] <- " + result.getStatus() + " (" + elapsedMillis + " ms)");
         return result;
     }
 }

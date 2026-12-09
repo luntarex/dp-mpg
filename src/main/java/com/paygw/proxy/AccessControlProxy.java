@@ -7,9 +7,10 @@ import com.paygw.model.PaymentStatus;
 import java.math.BigDecimal;
 
 /**
- * Protection proxy in front of the payment service (Kişi 2's single instance).
- * A request blocked here never reaches the gateway: no strategy, no provider,
- * no history entry.
+ * PROXY pattern - role: <b>Proxy</b> (protection proxy).
+ * <p>
+ * Sits in front of the payment service. A request blocked here never reaches
+ * the gateway: no strategy, no provider, no history entry.
  */
 public class AccessControlProxy implements PaymentService {
 

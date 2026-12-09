@@ -5,28 +5,39 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 public class CustomerRegistry {
 
-    private static final Set<String> REGISTERED_CUSTOMERS = Set.of("c1", "c2", "c3", "c4", "c5", "c6");
-    private static final BigDecimal DAILY_LIMIT_TRY = new BigDecimal("30000");
+    /** The project's default registered customers and daily limit. */
+    public static final Set<String> DEFAULT_CUSTOMERS = Set.of("c1", "c2", "c3", "c4", "c5", "c6");
+    public static final BigDecimal DEFAULT_DAILY_LIMIT_TRY = new BigDecimal("30000");
 
+    private final Set<String> registeredCustomers;
+    private final BigDecimal dailyLimitTry;
     private final Clock clock;
     private final Map<String, LocalDate> lastResetDate = new HashMap<>();
     private final Map<String, BigDecimal> dailySpendingTry = new HashMap<>();
 
     public CustomerRegistry(Clock clock) {
+        this(DEFAULT_CUSTOMERS, DEFAULT_DAILY_LIMIT_TRY, clock);
+    }
+
+    /** Custom customer set and daily limit (useful in tests). */
+    public CustomerRegistry(Set<String> registeredCustomers, BigDecimal dailyLimitTry, Clock clock) {
+        this.registeredCustomers = Set.copyOf(registeredCustomers);
+        this.dailyLimitTry = Objects.requireNonNull(dailyLimitTry, "dailyLimitTry");
         this.clock = clock;
     }
 
     public boolean isRegistered(String customerID) {
-        return REGISTERED_CUSTOMERS.contains(customerID);
+        return registeredCustomers.contains(customerID);
     }
 
     public boolean canSpend(String customerID, BigDecimal amountTry) {
         resetIfNewDay(customerID);
-        return dailySpendingTry.get(customerID).add(amountTry).compareTo(DAILY_LIMIT_TRY) <= 0;
+        return dailySpendingTry.get(customerID).add(amountTry).compareTo(dailyLimitTry) <= 0;
     }
 
     public void recordSpending(String customerID, BigDecimal amountTry) {
