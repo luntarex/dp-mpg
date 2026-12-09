@@ -4,7 +4,7 @@ skinparam sequenceMessageAlign center
 
 participant "PaymentGateway\n<<Client>>" as GW
 participant "RetryDecorator\n(last decorator in chain)" as Retry
-participant "GlobalCardAdapter\n<<Adapter>>" as GCA
+participant "GlobalCardAdapter\n<<Adapter>>\n(extends AbstractProviderAdapter)" as GCA
 participant "GlobalCardApi\n<<Adaptee>>" as GCAPI
 participant "EasyWalletAdapter\n<<Adapter>>" as EWA
 participant "EasyWalletApi\n<<Adaptee>>" as EWAPI
@@ -13,6 +13,13 @@ participant "EasyWalletApi\n<<Adaptee>>" as EWAPI
 GW -> Retry : pay(request)\n(through Logging and Fraud decorators)
 Retry -> GCA : pay(request)
 note right of GCA
+  pay() is inherited from AbstractProviderAdapter
+  (Template Method): it checks the currency first
+  (USD is supported), then calls the doPay() hook.
+end note
+GCA -> GCA : doPay(request)
+activate GCA
+note right of GCA
   12.34 (BigDecimal) -> 1234 (long, cents)
   CurrencyCode.USD -> "USD"
   cardNumber -> {"number": "4111..."}
@@ -20,16 +27,20 @@ end note
 GCA -> GCAPI : charge(1234, "USD", cardData)
 GCAPI --> GCA : GlobalCardResponse("00", "GC-1", "Approved")
 note right of GCA : "00" -> SUCCESS\n"07" -> DECLINED\nother ("61") -> FAILED
+deactivate GCA
 GCA --> Retry : PaymentResult(SUCCESS, "GC-1")
 Retry --> GW : PaymentResult(SUCCESS, "GC-1")
 
 == 2) EasyWallet is unavailable: an exception becomes a status ==
 GW -> Retry : pay(request)
 Retry -> EWA : pay(request)
+EWA -> EWA : doPay(request)\n(after the same currency check)
+activate EWA
 note right of EWA : amount -> amountInTRY\ncardNumber -> walletID
 EWA -> EWAPI : transfer("wallet-1", 1000.00)
 EWAPI --> EWA : throws WalletException(retryable = true)
 note right of EWA : caught inside the adapter:\nretryable -> FAILED\nnot retryable -> DECLINED
+deactivate EWA
 EWA --> Retry : PaymentResult(FAILED)
 note right of Retry : FAILED is a technical error,\nso RetryDecorator tries again.\nNo layer above the adapter\nneeds a try/catch.
 Retry -> EWA : pay(request)  (attempts 2 and 3)

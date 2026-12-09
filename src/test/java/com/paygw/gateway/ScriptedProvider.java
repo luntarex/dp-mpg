@@ -56,8 +56,15 @@ class ScriptedProvider implements PaymentProvider {
         return received.size();
     }
 
-    /** Not one of the real providers: identified by name only. */
-    @Override public ProviderType getType() { return null; }
+    /** The real provider with this display name, or null for a made-up name such as "First". */
+    @Override public ProviderType getType() {
+        for (ProviderType type : ProviderType.values()) {
+            if (type.getDisplayName().equals(name)) {
+                return type;
+            }
+        }
+        return null;
+    }
     @Override public String getName() { return name; }
     @Override public BigDecimal getFeeRate() { return feeRate; }
     @Override public Set<CurrencyCode> supportedCurrencies() { return currencies; }
