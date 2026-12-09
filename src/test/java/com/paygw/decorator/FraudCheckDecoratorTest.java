@@ -1,6 +1,7 @@
 package com.paygw.decorator;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import com.paygw.model.CurrencyCode;
 import com.paygw.model.PaymentRequest;
@@ -11,6 +12,7 @@ import com.paygw.testutil.StubProvider;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -112,5 +114,50 @@ class FraudCheckDecoratorTest {
         PaymentResult result = decorator.pay(afterWindow);
 
         assertEquals(PaymentStatus.SUCCESS, result.getStatus());
+    }
+
+    @Test
+    void blockedResultNamesNoProvider() {
+        StubProvider stub = new StubProvider("EasyWallet");
+        FraudCheckDecorator decorator = new FraudCheckDecorator(stub, fraudRules);
+
+        PaymentResult result = decorator.pay(
+                new PaymentRequest("c3", new BigDecimal("100"), CurrencyCode.TRY, "4000000000000002"));
+
+        assertEquals(PaymentStatus.BLOCKED, result.getStatus());
+        assertNull(result.getProviderName(), "the provider never saw the request");
+    }
+
+    @Test
+    void customRuleSettingsAreUsed() {
+        FraudRules custom = new FraudRules(new BigDecimal("500"), Set.of("1111"), Duration.ofSeconds(60), 3, clock);
+        FraudCheckDecorator decorator = new FraudCheckDecorator(new StubProvider("QuickPay"), custom);
+
+        assertEquals(PaymentStatus.BLOCKED, decorator.pay(
+                new PaymentRequest("c1", new BigDecimal("600"), CurrencyCode.TRY, "4111111111111111")).getStatus());
+        assertEquals(PaymentStatus.BLOCKED, decorator.pay(
+                new PaymentRequest("c1", new BigDecimal("100"), CurrencyCode.TRY, "1111")).getStatus());
+        assertEquals(PaymentStatus.SUCCESS, decorator.pay(
+                new PaymentRequest("c1", new BigDecimal("100"), CurrencyCode.TRY, "4000000000000002")).getStatus());
+    }
+
+    @Test
+    void blockedVelocityAttemptsAlsoCountInTheWindow() {
+        FraudCheckDecorator decorator = new FraudCheckDecorator(new StubProvider("QuickPay"), fraudRules);
+        for (int i = 0; i < 3; i++) {
+            decorator.pay(new PaymentRequest("c4", new BigDecimal("100"), CurrencyCode.TRY, "4111111111111111"));
+        }
+        clock.advance(Duration.ofSeconds(50));
+        for (int i = 0; i < 2; i++) {   // blocked, but still recorded at t+50
+            assertEquals(PaymentStatus.BLOCKED, decorator.pay(
+                    new PaymentRequest("c4", new BigDecimal("100"), CurrencyCode.TRY, "4111111111111111")).getStatus());
+        }
+
+        clock.advance(Duration.ofSeconds(11));   // t+61: the first three leave the window, the two blocked ones stay
+
+        assertEquals(PaymentStatus.SUCCESS, decorator.pay(
+                new PaymentRequest("c4", new BigDecimal("100"), CurrencyCode.TRY, "4111111111111111")).getStatus());
+        assertEquals(PaymentStatus.BLOCKED, decorator.pay(
+                new PaymentRequest("c4", new BigDecimal("100"), CurrencyCode.TRY, "4111111111111111")).getStatus());
     }
 }

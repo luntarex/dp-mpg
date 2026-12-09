@@ -7,11 +7,11 @@ participant "LoggingDecorator\n<<ConcreteDecorator>>" as Log
 participant "FraudCheckDecorator\n<<ConcreteDecorator>>" as Fraud
 participant "FraudRules" as Rules
 participant "RetryDecorator\n<<ConcreteDecorator>>" as Retry
-participant "GlobalCardAdapter\n<<Component>>" as GCA
+participant "GlobalCardAdapter\n<<ConcreteComponent>>" as GCA
 
 == 1) Normal payment: the chain adds behaviour, the adapter never notices ==
 GW -> Log : pay(request)
-note right of Log : [LOG] -> GlobalCard ...\nstart = currentTimeMillis()
+note right of Log : [LOG] -> GlobalCard ...\nstart = System.nanoTime()
 Log -> Fraud : pay(request)
 Fraud -> Rules : check(request)
 Rules --> Fraud : Optional.empty()
@@ -34,8 +34,8 @@ note right of Fraud
   RetryDecorator and the adapter
   are never called
 end note
-Fraud --> Log : PaymentResult(BLOCKED, null, msg)
-Log --> GW : PaymentResult(BLOCKED, null, msg)
+Fraud --> Log : PaymentResult.blocked(msg)\n(no provider name)
+Log --> GW : PaymentResult(BLOCKED, msg)
 
 == 3) Retry: a technical failure is hidden from everything above RetryDecorator ==
 GW -> Log : pay(request)
@@ -45,7 +45,7 @@ Rules --> Fraud : Optional.empty()
 Fraud -> Retry : pay(request)
 Retry -> GCA : pay(request)  (attempt 1)
 GCA --> Retry : PaymentResult(FAILED)
-note right of Retry : status == FAILED and\nattempt < maxAttempts,\nso Retry calls again
+note right of Retry : status.isRetryable() (FAILED) and\nattempt < maxAttempts,\nso Retry calls again
 Retry -> GCA : pay(request)  (attempt 2)
 GCA --> Retry : PaymentResult(SUCCESS, "GC-2")
 note right of Retry

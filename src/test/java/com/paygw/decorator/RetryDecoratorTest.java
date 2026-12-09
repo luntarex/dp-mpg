@@ -1,6 +1,7 @@
 package com.paygw.decorator;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.paygw.model.CurrencyCode;
 import com.paygw.model.PaymentRequest;
@@ -61,5 +62,12 @@ class RetryDecoratorTest {
 
         assertEquals(PaymentStatus.BLOCKED, result.getStatus());
         assertEquals(1, stub.getCallCount());
+    }
+
+    @Test
+    void rejectsLessThanOneAttempt() {
+        StubProvider stub = new StubProvider("GlobalCard");
+
+        assertThrows(IllegalArgumentException.class, () -> new RetryDecorator(stub, 0));
     }
 }
