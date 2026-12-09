@@ -19,10 +19,11 @@ This project is a **Multi-Provider Payment Gateway**: a command-line application
 | Pattern | Category | Role in the system |
 |---|---|---|
 | Adapter | Structural | Converts each provider API to the common `PaymentProvider` interface |
-| Factory (Simple Factory) | Creational | Creates the providers and their configuration (fee rates) in one place |
+| Factory Method | Creational | One creator class per provider decides which API and adapter are made (and the fee rate) |
 | Decorator | Structural | Adds logging, fraud checks and retries around each provider |
 | Proxy | Structural | Controls access to the payment service (registered customers, daily limit) |
 | Strategy | Behavioral | Chooses the order in which providers are tried; replaceable at runtime |
+| Template Method (supporting) | Behavioral | Fixes the shared steps of all adapters (currency check) and of all strategies (currency filter); subclasses only fill in their own step |
 
 ## 2. Functional Requirements and User Interactions
 
@@ -91,7 +92,8 @@ QuickPayAdapter / GlobalCardAdapter / EasyWalletAdapter ... ADAPTER
    v
 QuickPayApi / GlobalCardApi / EasyWalletApi ............... simulated external APIs
 
-ProviderFactory creates the adapters; SystemAssembler wires everything together.
+ProviderFactory creates the adapters through one ProviderCreator per provider (Factory Method);
+SystemAssembler wires everything together.
 ```
 
 ### 3.2 Two Levels: Service and Provider
@@ -100,6 +102,8 @@ ProviderFactory creates the adapters; SystemAssembler wires everything together.
 - **Provider level (`PaymentProvider`).** Every provider has its own decorator chain. Retrying is provider-specific (retrying QuickPay has nothing to do with GlobalCard), so these decorators are wrapped around each provider separately.
 
 Because the Proxy and the Decorators wrap **different interfaces**, the difference between the two patterns is visible in the structure, not only in their intent.
+
+**The proxy cannot be bypassed.** `PaymentGateway` implements two interfaces: `PaymentService` (payments) and `GatewayAdmin` (change the strategy, read the history). The CLI receives the gateway only as a `GatewayAdmin`, which has no `process(...)` method, so sending a payment directly to the gateway and skipping the proxy is a compile error (Interface Segregation Principle).
 
 ### 3.3 Order of the Decorators
 
