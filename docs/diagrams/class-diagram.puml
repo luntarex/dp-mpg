@@ -1,9 +1,28 @@
 @startuml class-diagram
-!pragma layout smetana
+' Rendered with Graphviz (dot). Use plantuml.com or install Graphviz to re-render.
 title Multi-Provider Payment Gateway - Class Diagram
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
+skinparam nodesep 25
+skinparam ranksep 40
 hide empty members
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam class {
+  BackgroundColor #F7F7F7
+  BorderColor #6B6B6B
+  ArrowColor #444444
+  StereotypeFontColor #555555
+}
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #9A9A9A
+}
+skinparam note {
+  BackgroundColor #FFFBE6
+  BorderColor #B8A86B
+}
+
 
 package cli {
   class PaymentCli <<Client>> {
@@ -205,6 +224,18 @@ EasyWalletCreator ..> EasyWalletAdapter : creates
 SystemAssembler ..> ProviderFactory
 SystemAssembler ..> PaymentGateway
 SystemAssembler ..> AccessControlProxy
+
+
+' ---- layout only (invisible links that stack the packages into rows) ----
+PaymentCli -[hidden]down-> PaymentService
+ReportPrinter -[hidden]down-> GatewayAdmin
+TransactionHistory -[hidden]down-> ProviderSelectionStrategy
+CustomerRegistry -[hidden]down-> PaymentProviderDecorator
+AbstractSelectionStrategy -[hidden]down-> ProviderFactory
+LoggingDecorator -[hidden]down-> PaymentProvider
+ProviderCreator -[hidden]down-> AbstractProviderAdapter
+QuickPayCreator -[hidden]down-> SimulationControl
+PaymentStatus -[hidden]down-> AccessControlProxy
 
 note bottom of model
   Model classes are used by all packages
