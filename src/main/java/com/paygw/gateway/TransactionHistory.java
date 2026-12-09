@@ -18,7 +18,7 @@ import java.util.Map;
 
 /**
  * Keeps every provider attempt made by {@link PaymentGateway} and builds a
- * per-provider report.
+ * per-provider report. It only returns data; formatting is done by the CLI.
  * <p>
  * One entry = one provider attempt. Retries happen inside the provider's
  * decorator chain, so a provider that needed 3 retries still produces one
@@ -119,22 +119,5 @@ public class TransactionHistory {
                     totalFee.setScale(2, RoundingMode.HALF_UP)));
         }
         return stats;
-    }
-
-    /** The report as a text table for the CLI. */
-    public String formatReport() {
-        List<ProviderStats> stats = report();
-        if (stats.isEmpty()) {
-            return "No transactions yet.";
-        }
-        StringBuilder sb = new StringBuilder();
-        sb.append(String.format("%-12s %8s %9s %8s %8s %15s %12s%n",
-                "Provider", "Attempts", "Successes", "Rate %", "Blocked", "Total (TRY)", "Fee (TRY)"));
-        for (ProviderStats s : stats) {
-            sb.append(String.format("%-12s %8d %9d %8s %8d %15s %12s%n",
-                    s.providerName(), s.attempts(), s.successes(), s.successRatePercent(),
-                    s.blockedByFraud(), s.totalAmountTRY(), s.totalFeeTRY()));
-        }
-        return sb.toString();
     }
 }

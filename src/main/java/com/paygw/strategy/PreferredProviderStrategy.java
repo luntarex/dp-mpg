@@ -9,12 +9,13 @@ import java.util.Objects;
 
 /**
  * STRATEGY pattern - role: <b>ConcreteStrategy</b>.
+ * TEMPLATE METHOD pattern - role: <b>ConcreteClass</b>.
  * <p>
  * Puts the provider chosen by the user first; the others stay as fallbacks.
  * If the preferred provider does not support the currency, it is filtered out
  * like any other provider.
  */
-public class PreferredProviderStrategy implements ProviderSelectionStrategy {
+public class PreferredProviderStrategy extends AbstractSelectionStrategy {
 
     private final ProviderType preferred;
 
@@ -23,11 +24,9 @@ public class PreferredProviderStrategy implements ProviderSelectionStrategy {
     }
 
     @Override
-    public List<PaymentProvider> rank(PaymentRequest request, List<PaymentProvider> providers) {
-        List<PaymentProvider> candidates =
-                ProviderSelectionStrategy.supporting(request.getCurrency(), providers);
+    protected List<PaymentProvider> order(PaymentRequest request, List<PaymentProvider> candidates) {
         for (int i = 0; i < candidates.size(); i++) {
-            if (candidates.get(i).getName().equals(preferred.getDisplayName())) {
+            if (candidates.get(i).getType() == preferred) {   // identified by type, not by name
                 candidates.add(0, candidates.remove(i));
                 break;
             }

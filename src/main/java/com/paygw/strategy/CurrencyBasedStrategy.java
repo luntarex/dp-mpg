@@ -5,7 +5,6 @@ import com.paygw.model.PaymentRequest;
 import com.paygw.provider.PaymentProvider;
 import com.paygw.provider.ProviderType;
 
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
@@ -13,12 +12,13 @@ import java.util.Map;
 
 /**
  * STRATEGY pattern - role: <b>ConcreteStrategy</b>.
+ * TEMPLATE METHOD pattern - role: <b>ConcreteClass</b>.
  * <p>
  * Uses a fixed preference order for each currency (e.g. a local provider
  * for TRY, an international card provider for USD). Providers that support
  * the currency but are not in the preference list are tried last.
  */
-public class CurrencyBasedStrategy implements ProviderSelectionStrategy {
+public class CurrencyBasedStrategy extends AbstractSelectionStrategy {
 
     private final Map<CurrencyCode, List<ProviderType>> preferences;
 
@@ -41,20 +41,12 @@ public class CurrencyBasedStrategy implements ProviderSelectionStrategy {
     }
 
     @Override
-    public List<PaymentProvider> rank(PaymentRequest request, List<PaymentProvider> providers) {
-        List<PaymentProvider> candidates =
-                ProviderSelectionStrategy.supporting(request.getCurrency(), providers);
-        List<ProviderType> order = preferences.getOrDefault(request.getCurrency(), List.of());
-
-        // Provider names are matched through ProviderType.getDisplayName(), never with hard-coded strings
-        List<String> preferredNames = new ArrayList<>();
-        for (ProviderType type : order) {
-            preferredNames.add(type.getDisplayName());
-        }
-
-        // Stable sort: providers missing from the preference list keep their original order at the end
+    protected List<PaymentProvider> order(PaymentRequest request, List<PaymentProvider> candidates) {
+        List<ProviderType> preferred = preferences.getOrDefault(request.getCurrency(), List.of());
+        // Providers are identified by type, not by display name.
+        // Stable sort: providers missing from the preference list keep their original order at the end.
         candidates.sort(Comparator.comparingInt(p -> {
-            int index = preferredNames.indexOf(p.getName());
+            int index = preferred.indexOf(p.getType());
             return index == -1 ? Integer.MAX_VALUE : index;
         }));
         return candidates;

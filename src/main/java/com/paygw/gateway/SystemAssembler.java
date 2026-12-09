@@ -7,6 +7,7 @@ import com.paygw.decorator.RetryDecorator;
 import com.paygw.provider.PaymentProvider;
 import com.paygw.provider.ProviderFactory;
 import com.paygw.provider.ProviderType;
+import com.paygw.provider.external.SimulationControl;
 import com.paygw.proxy.AccessControlProxy;
 import com.paygw.proxy.CustomerRegistry;
 import com.paygw.strategy.LowestFeeStrategy;
@@ -16,7 +17,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The single place where all objects are created and wired together.
+ * Composition root: the single place where all objects are created and wired together.
  * <p>
  * {@code Main}, the demo mode and the integration test all use {@link #build(Clock)},
  * so they always get the same chain, and every call returns a fresh system with
@@ -32,15 +33,19 @@ public final class SystemAssembler {
     private SystemAssembler() {
     }
 
-    /** The objects the CLI needs. */
+    /**
+     * What the CLI is allowed to use. The concrete gateway and the factory are not exposed:
+     * payments go through {@link #getService()} (the proxy), management through
+     * {@link #getAdmin()}, which has no {@code process(...)} method.
+     */
     public static final class AppSystem {
         private final PaymentService service;
-        private final PaymentGateway gateway;
+        private final GatewayAdmin admin;
         private final ProviderFactory factory;
 
-        AppSystem(PaymentService service, PaymentGateway gateway, ProviderFactory factory) {
+        AppSystem(PaymentService service, GatewayAdmin admin, ProviderFactory factory) {
             this.service = service;
-            this.gateway = gateway;
+            this.admin = admin;
             this.factory = factory;
         }
 
@@ -49,14 +54,14 @@ public final class SystemAssembler {
             return service;
         }
 
-        /** Only for management: changing strategy, history and report. Never call process() on it directly. */
-        public PaymentGateway getGateway() {
-            return gateway;
+        /** Management only: changing the strategy, history and report. */
+        public GatewayAdmin getAdmin() {
+            return admin;
         }
 
-        /** Access to the SimulationControl of each fake API (demo and tests). */
-        public ProviderFactory getFactory() {
-            return factory;
+        /** The SimulationControl of a provider's fake API (demo and tests). */
+        public SimulationControl control(ProviderType type) {
+            return factory.getControl(type);
         }
     }
 

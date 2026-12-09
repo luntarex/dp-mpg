@@ -8,27 +8,23 @@ import java.util.List;
 
 /**
  * STRATEGY pattern - role: <b>ConcreteStrategy</b>.
+ * TEMPLATE METHOD pattern - role: <b>ConcreteClass</b>.
  * <p>
  * Spreads the load: every call starts from the next provider in the list.
- * The remaining providers stay in the list as fallbacks.
+ * The remaining providers stay in the list as fallbacks. The rotation runs only
+ * over the providers that support the currency (the base class filters first).
  * <p>
  * This strategy keeps state (the call counter), so create a new instance
  * when a fresh rotation is needed. Not thread-safe (the CLI is single-threaded).
  */
-public class RoundRobinStrategy implements ProviderSelectionStrategy {
+public class RoundRobinStrategy extends AbstractSelectionStrategy {
 
     private int counter = 0;
 
     @Override
-    public List<PaymentProvider> rank(PaymentRequest request, List<PaymentProvider> providers) {
-        // Filter first, then rotate, so the rotation only runs over providers that can actually pay
-        List<PaymentProvider> candidates =
-                ProviderSelectionStrategy.supporting(request.getCurrency(), providers);
-        if (candidates.isEmpty()) {
-            return candidates;
-        }
-        int start = counter % candidates.size();
-        counter++;
+    protected List<PaymentProvider> order(PaymentRequest request, List<PaymentProvider> candidates) {
+        // floorMod never returns a negative index, even after the counter overflows
+        int start = Math.floorMod(counter++, candidates.size());
 
         List<PaymentProvider> rotated = new ArrayList<>(candidates.size());
         for (int i = 0; i < candidates.size(); i++) {

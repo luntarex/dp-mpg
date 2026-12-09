@@ -103,6 +103,6 @@ docs/                    design document and UML diagrams
 
 | Member | Responsibility |
 |---|---|
-| Murat | Adapter, Factory, simulated provider APIs, shared models |
-| Tamer | Decorator, Proxy, fraud rules, customer registry |
-| Ceylan | Strategy, PaymentGateway, transaction history, CLI, demo scenarios, integration |
+| Murat Kazancıoğlu | Adapter, Factory, simulated provider APIs, shared models |
+| Tamer Emeç | Decorator, Proxy, fraud rules, customer registry |
+| Ceylan Eroltu | Strategy, PaymentGateway, transaction history, CLI, demo scenarios, integration |
