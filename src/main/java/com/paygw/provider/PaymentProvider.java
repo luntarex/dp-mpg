@@ -17,6 +17,10 @@ import java.util.Set;
 public interface PaymentProvider {
     PaymentResult pay(PaymentRequest request);
 
+    /** Which provider this is. Use this, not {@link #getName()}, to identify a provider. */
+    ProviderType getType();
+
+    /** Display name, for logs and reports only. */
     String getName();
 
     BigDecimal getFeeRate();

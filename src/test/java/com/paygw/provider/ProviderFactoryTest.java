@@ -3,6 +3,7 @@ package com.paygw.provider;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.paygw.model.CurrencyCode;
 import com.paygw.model.PaymentRequest;
@@ -53,5 +54,24 @@ class ProviderFactoryTest {
         PaymentRequest request = new PaymentRequest("c1", new BigDecimal("100"), CurrencyCode.TRY, "wallet-1");
 
         assertEquals(PaymentStatus.FAILED, easyWallet.pay(request).getStatus());
+    }
+
+    @Test
+    void createdProviderReportsItsType() {
+        for (ProviderType type : ProviderType.values()) {
+            assertEquals(type, factory.create(type).getType());
+        }
+    }
+
+    @Test
+    void controlBeforeCreateFailsFast() {
+        assertThrows(IllegalStateException.class, () -> factory.getControl(ProviderType.QUICKPAY));
+    }
+
+    @Test
+    void sameTypeCannotBeCreatedTwice() {
+        factory.create(ProviderType.QUICKPAY);
+
+        assertThrows(IllegalStateException.class, () -> factory.create(ProviderType.QUICKPAY));
     }
 }
