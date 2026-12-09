@@ -5,6 +5,7 @@ import com.paygw.model.PaymentRequest;
 import com.paygw.model.PaymentResult;
 import com.paygw.model.PaymentStatus;
 import com.paygw.provider.PaymentProvider;
+import com.paygw.provider.ProviderType;
 
 import java.math.BigDecimal;
 import java.util.ArrayDeque;
@@ -55,6 +56,8 @@ class ScriptedProvider implements PaymentProvider {
         return received.size();
     }
 
+    /** Not one of the real providers: identified by name only. */
+    @Override public ProviderType getType() { return null; }
     @Override public String getName() { return name; }
     @Override public BigDecimal getFeeRate() { return feeRate; }
     @Override public Set<CurrencyCode> supportedCurrencies() { return currencies; }

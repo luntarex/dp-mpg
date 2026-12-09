@@ -4,6 +4,7 @@ import com.paygw.model.CurrencyCode;
 import com.paygw.model.PaymentRequest;
 import com.paygw.model.PaymentResult;
 import com.paygw.provider.PaymentProvider;
+import com.paygw.provider.ProviderType;
 import java.math.BigDecimal;
 import java.util.Set;
 
@@ -18,6 +19,11 @@ public abstract class PaymentProviderDecorator implements PaymentProvider {
     @Override
     public PaymentResult pay(PaymentRequest request) {
         return wrapped.pay(request);
+    }
+
+    @Override
+    public ProviderType getType() {
+        return wrapped.getType();
     }
 
     @Override
