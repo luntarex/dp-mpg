@@ -1,8 +1,6 @@
 package com.paygw.cli;
 
-import com.paygw.gateway.PaymentGateway;
 import com.paygw.gateway.SystemAssembler.AppSystem;
-import com.paygw.gateway.TransactionHistory;
 import com.paygw.model.CurrencyCode;
 import com.paygw.model.PaymentRequest;
 import com.paygw.model.PaymentResult;
@@ -17,15 +15,15 @@ import com.paygw.strategy.RoundRobinStrategy;
 import java.io.PrintStream;
 import java.math.BigDecimal;
 import java.time.Clock;
-import java.util.EnumMap;
-import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Scanner;
 
 /**
- * Command-line interface. Payments always go through {@code system.getService()} (the proxy);
- * the gateway is used directly only for management (strategy, history, report).
+ * STRATEGY pattern - role: <b>Client</b> (chooses the strategy). PROXY pattern - role: <b>Client</b>.
+ * <p>
+ * Command-line interface. Payments always go through {@code system.getService()} (the proxy).
+ * Management (strategy, history, report) uses {@code system.getAdmin()}, which has no
+ * {@code process(...)} method, so the proxy cannot be bypassed.
  */
 public class PaymentCli {
 
@@ -33,16 +31,12 @@ public class PaymentCli {
     private final Clock clock;
     private final ConsoleIO io;
     private final PrintStream out;
-    private final Map<ProviderType, Boolean> online = new EnumMap<>(ProviderType.class);
 
     public PaymentCli(AppSystem system, Clock clock, Scanner in, PrintStream out) {
         this.system = system;
         this.clock = clock;
         this.io = new ConsoleIO(in, out);
         this.out = out;
-        for (ProviderType type : ProviderType.values()) {
-            online.put(type, true);
-        }
     }
 
     public void run() {
@@ -60,8 +54,8 @@ public class PaymentCli {
                     case "1" -> makePayment();
                     case "2" -> changeStrategy();
                     case "3" -> toggleProvider();
-                    case "4" -> showHistory();
-                    case "5" -> out.println(system.getGateway().getHistory().formatReport());
+                    case "4" -> out.println(ReportPrinter.history(system.getAdmin().getHistory().getEntries()));
+                    case "5" -> out.println(ReportPrinter.report(system.getAdmin().getHistory().report()));
                     case "6" -> new DemoScenarios(clock, out).runInteractive(io);
                     default -> out.println("Unknown option: " + choice);
                 }
@@ -76,7 +70,7 @@ public class PaymentCli {
 
     private void printMenu() {
         out.println();
-        out.println("Current strategy: " + system.getGateway().getStrategy().getName());
+        out.println("Current strategy: " + system.getAdmin().getStrategy().getName());
         out.println("1) Make a payment");
         out.println("2) Change strategy");
         out.println("3) Turn a provider on/off (simulation)");
@@ -146,7 +140,7 @@ public class PaymentCli {
             default -> null;   // input closed
         };
         if (strategy != null) {
-            system.getGateway().setStrategy(strategy);
+            system.getAdmin().setStrategy(strategy);
         }
     }
 
@@ -155,10 +149,9 @@ public class PaymentCli {
         if (type == null) {
             return;
         }
-        boolean newState = !online.get(type);
-        SimulationControl control = system.getFactory().getControl(type);
+        SimulationControl control = system.control(type);   // the API itself is the single source of truth
+        boolean newState = !control.isOnline();
         control.setOnline(newState);
-        online.put(type, newState);
         out.println(type.getDisplayName() + " is now " + (newState ? "ONLINE" : "OFFLINE"));
     }
 
@@ -166,24 +159,9 @@ public class PaymentCli {
         ProviderType[] types = ProviderType.values();
         for (int i = 0; i < types.length; i++) {
             out.printf("%d) %s [%s]%n", i + 1, types[i].getDisplayName(),
-                    online.get(types[i]) ? "online" : "offline");
+                    system.control(types[i]).isOnline() ? "online" : "offline");
         }
         int choice = io.askInt("Provider: ", 1, types.length);
         return choice == -1 ? null : types[choice - 1];
-    }
-
-    private void showHistory() {
-        PaymentGateway gateway = system.getGateway();
-        List<TransactionHistory.Entry> entries = gateway.getHistory().getEntries();
-        if (entries.isEmpty()) {
-            out.println("No transactions yet.");
-            return;
-        }
-        out.printf("%-10s %-8s %12s %-4s %-11s %-9s%n", "Payment", "Customer", "Amount", "Cur", "Provider", "Status");
-        for (TransactionHistory.Entry e : entries) {
-            out.printf("%-10s %-8s %12s %-4s %-11s %-9s%n",
-                    e.paymentID().substring(0, 8), e.customerID(), e.amount(), e.currency(),
-                    e.providerName(), e.status());
-        }
     }
 }

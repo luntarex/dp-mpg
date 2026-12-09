@@ -8,15 +8,14 @@ import java.util.List;
 
 /**
  * STRATEGY pattern - role: <b>ConcreteStrategy</b>.
+ * TEMPLATE METHOD pattern - role: <b>ConcreteClass</b>.
  * <p>
  * Tries the cheapest provider first: providers are sorted by fee rate, lowest first.
  */
-public class LowestFeeStrategy implements ProviderSelectionStrategy {
+public class LowestFeeStrategy extends AbstractSelectionStrategy {
 
     @Override
-    public List<PaymentProvider> rank(PaymentRequest request, List<PaymentProvider> providers) {
-        List<PaymentProvider> candidates =
-                ProviderSelectionStrategy.supporting(request.getCurrency(), providers);
+    protected List<PaymentProvider> order(PaymentRequest request, List<PaymentProvider> candidates) {
         // BigDecimal must be compared with compareTo, not equals
         candidates.sort(Comparator.comparing(PaymentProvider::getFeeRate));
         return candidates;
