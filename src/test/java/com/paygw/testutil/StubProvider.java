@@ -45,9 +45,14 @@ public class StubProvider implements PaymentProvider {
         return new PaymentResult(status, status == PaymentStatus.SUCCESS ? "TX-" + callCount : null, name, status.name());
     }
 
-    /** Not one of the real providers: identified by name only. */
+    /** The real provider with this display name, or null for a made-up name. */
     @Override
     public ProviderType getType() {
+        for (ProviderType type : ProviderType.values()) {
+            if (type.getDisplayName().equals(name)) {
+                return type;
+            }
+        }
         return null;
     }
 
