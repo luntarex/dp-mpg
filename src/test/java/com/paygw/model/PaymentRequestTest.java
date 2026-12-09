@@ -31,4 +31,12 @@ class PaymentRequestTest {
         assertThrows(IllegalArgumentException.class,
                 () -> new PaymentRequest("c1", BigDecimal.ZERO, CurrencyCode.TRY, "4111"));
     }
+
+    @Test
+    void amountThatRoundsToZeroIsRejected() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new PaymentRequest("c1", new BigDecimal("0.004"), CurrencyCode.TRY, "4111"));
+        assertEquals(new BigDecimal("0.01"),
+                new PaymentRequest("c1", new BigDecimal("0.005"), CurrencyCode.TRY, "4111").getAmount());
+    }
 }
