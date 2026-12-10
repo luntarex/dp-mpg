@@ -5,7 +5,7 @@
 **Team:** Murat Kazancıoğlu · Tamer Emeç · Ceylan Eroltu
 **Language / tools:** Java 21, Maven, JUnit 5, PlantUML
 **Source code:** https://github.com/luntarex/dp-mpg
-**Video presentation:** unlisted YouTube video, link submitted together with this document
+**Video presentation:** https://youtu.be/_fCFbEUiy08?si=kzDs676MWYH25kf0
 
 ### Contents
 
